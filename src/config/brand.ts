@@ -80,3 +80,39 @@ export const rubric = [
   { area: "Communication & teamwork", weight: 10 },
   { area: "Process, documentation & integrity", weight: 5 },
 ] as const;
+
+// Interests & skills check (onboarding). Keys are stored; labels shown.
+export const skillOptions = [
+  { key: "building", label: "Building & making things" },
+  { key: "repair", label: "Fixing & repairing" },
+  { key: "coding", label: "Coding & software" },
+  { key: "data", label: "Data & numbers" },
+  { key: "research", label: "Research & investigating" },
+  { key: "design", label: "Design & drawing" },
+  { key: "business", label: "Business & money" },
+  { key: "farming", label: "Farming & food" },
+  { key: "energy", label: "Electrical & energy" },
+  { key: "writing", label: "Writing & storytelling" },
+  { key: "presenting", label: "Presenting & persuading" },
+  { key: "leading", label: "Organising & leading people" },
+] as const;
+
+export const occupationLabels = {
+  student: "Student",
+  employed: "Employed",
+  self_employed: "Self-employed / running a business",
+  seeking_work: "Looking for work",
+  other: "Something else",
+} as const;
+
+export const genderLabels = {
+  female: "Female",
+  male: "Male",
+  other: "Another gender",
+  prefer_not_to_say: "Prefer not to say",
+} as const;
+
+export const orgTypeLabels = {
+  institution: "School, college or training centre",
+  community: "Community group",
+} as const;

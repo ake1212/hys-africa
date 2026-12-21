@@ -1,40 +1,79 @@
-import { BottomNav, SideNav } from "@/components/app-nav";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { BottomNav, BottomNavView, RoleBar, SideNav, SideNavView, type NavItem } from "@/components/app-nav";
 import { Logo } from "@/components/logo";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Container } from "@/components/ui";
+import { getViewer, initials, type Viewer } from "@/lib/auth";
 
-// Signed-in area. In Phase 0 it is an open preview; Phase 1 puts it behind
-// sign-in and shows each person's own data.
+function roleLinks(viewer: Viewer | null): NavItem[] {
+  if (!viewer) return [];
+  const links: NavItem[] = [];
+  if (viewer.organises.length) links.push({ href: "/organiser", label: "My organisation", icon: "organisation" });
+  if (viewer.isAdmin) links.push({ href: "/admin", label: "Admin", icon: "admin" });
+  return links;
+}
+
+async function HeaderAvatar() {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  return (
+    <Link
+      href="/me"
+      aria-label="Your profile"
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-brand font-display text-sm font-bold text-white"
+    >
+      {initials(viewer)}
+    </Link>
+  );
+}
+
+async function RoleAwareSideNav() {
+  return <SideNav extra={roleLinks(await getViewer())} />;
+}
+
+async function RoleAwareBar() {
+  return <RoleBar extra={roleLinks(await getViewer())} />;
+}
+
+// Checks the person may be here before showing the page.
+async function Gate({ children }: { children: ReactNode }) {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/sign-in");
+  if (viewer.profile.is_suspended) redirect("/suspended");
+  if (!viewer.profile.onboarded_at) redirect("/onboarding");
+  return children;
+}
+
+
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <div className="bg-accent-soft px-4 py-1.5 text-center text-xs font-medium text-ink">
-        Preview with sample content. Sign-in arrives in Phase 1.
-      </div>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/95 backdrop-blur">
         <Container className="flex h-14 items-center justify-between">
           <Logo href="/home" />
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="relative flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink"
-            >
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0" />
-              </svg>
-              <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent" />
-            </button>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand font-display text-sm font-bold text-white">
-              AW
-            </span>
-          </div>
+          <Suspense fallback={<span className="h-9 w-9 rounded-full bg-line/60" />}>
+            <HeaderAvatar />
+          </Suspense>
         </Container>
       </header>
-      <Container className="flex flex-1 gap-8 pb-24 pt-6 md:pb-10">
-        <SideNav />
-        <main className="min-w-0 flex-1 space-y-6">{children}</main>
+      <Container className="flex flex-1 gap-8 pb-24 pt-5 md:pb-10">
+        <Suspense fallback={<SideNavView />}>
+          <RoleAwareSideNav />
+        </Suspense>
+        <main className="min-w-0 flex-1 space-y-6">
+          <Suspense fallback={null}>
+            <RoleAwareBar />
+          </Suspense>
+          <Suspense fallback={<PageSkeleton />}>
+            <Gate>{children}</Gate>
+          </Suspense>
+        </main>
       </Container>
-      <BottomNav />
+      <Suspense fallback={<BottomNavView />}>
+        <BottomNav />
+      </Suspense>
     </>
   );
 }

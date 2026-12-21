@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Card } from "@/components/ui";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Admin" };
+
+export default async function AdminPage() {
+  await requireAdmin();
+  const supabase = await createClient();
+  const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+
+  const [participants, staff, onboarded, orgs, members, recent] = await Promise.all([
+    count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant")),
+    count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "staff")),
+    count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant").not("onboarded_at", "is", null)),
+    count(supabase.from("organisations").select("*", { count: "exact", head: true }).eq("is_active", true)),
+    count(supabase.from("organisation_members").select("*", { count: "exact", head: true }).eq("role", "member")),
+    supabase.from("audit_log").select("id, action, created_at").order("created_at", { ascending: false }).limit(8),
+  ]);
+
+  const stats = [
+    { label: "Participants", value: participants },
+    { label: "Finished setup", value: onboarded },
+    { label: "Staff accounts", value: staff },
+    { label: "Organisations", value: orgs },
+    { label: "In an organisation", value: members },
+  ];
+
+  return (
+    <>
+      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Admin</h1>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {stats.map((s) => (
+          <Card key={s.label} className="p-4">
+            <p className="font-display text-2xl font-bold">{s.value}</p>
+            <p className="text-xs text-muted">{s.label}</p>
+          </Card>
+        ))}
+      </section>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/admin/users" className="block">
+          <Card className="h-full space-y-1 hover:border-brand">
+            <p className="font-display text-lg font-bold">People & roles →</p>
+            <p className="text-sm text-muted">Find anyone, make judges and admins, pause accounts.</p>
+          </Card>
+        </Link>
+        <Link href="/admin/organisations" className="block">
+          <Card className="h-full space-y-1 hover:border-brand">
+            <p className="font-display text-lg font-bold">Organisations →</p>
+            <p className="text-sm text-muted">Add schools and community groups, assign organisers, share join codes.</p>
+          </Card>
+        </Link>
+      </div>
+      <Card className="space-y-3">
+        <h2 className="font-display text-lg font-bold">Recent activity</h2>
+        {recent.data?.length ? (
+          <ul className="divide-y divide-line text-sm">
+            {recent.data.map((r) => (
+              <li key={r.id} className="flex justify-between gap-3 py-2">
+                <span className="font-medium">{r.action.replace(/[._]/g, " ")}</span>
+                <span className="shrink-0 text-muted">
+                  {new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(r.created_at))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Nothing yet.</p>
+        )}
+      </Card>
+    </>
+  );
+}

@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
 import { Container } from "@/components/ui";
+import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default function SignInPage() {
+async function FormWithNext({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
+  const sp = await searchParams;
+  const next = typeof sp.next === "string" ? sp.next : undefined;
+  return <SignInForm next={next} />;
+}
+
+export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
-    <Container className="max-w-lg space-y-6 py-12">
+    <Container className="max-w-md space-y-6 py-10">
       <h1 className="font-display text-3xl font-bold tracking-tight">Sign in</h1>
-      <ComingSoon phase={1} title="Accounts are being set up">
-        Participants, judges, organisers and admins will sign in here with their email and
-        password. Password reset by email is included.
-      </ComingSoon>
+      <Suspense fallback={<SignInForm />}>
+        <FormWithNext searchParams={searchParams} />
+      </Suspense>
     </Container>
   );
 }

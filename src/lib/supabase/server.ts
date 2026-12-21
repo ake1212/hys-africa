@@ -1,6 +1,8 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
+import type { Database } from "./database.types";
 import { requireSupabaseEnv } from "./env";
 
 // Supabase client for Server Components, Server Actions and Route Handlers.
@@ -9,8 +11,11 @@ import { requireSupabaseEnv } from "./env";
 export async function createClient() {
   const { url, key } = requireSupabaseEnv();
   const cookieStore = await cookies();
+  // Supabase checks token expiry with Date.now(); io() keeps that read at
+  // request time instead of in the prerendered shell.
+  await io();
 
-  return createServerClient(url, key, {
+  return createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
