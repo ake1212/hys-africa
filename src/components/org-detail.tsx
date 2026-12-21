@@ -6,7 +6,7 @@ import {
   setOrganisationActive,
 } from "@/app/actions/admin";
 import { ActionButton } from "@/components/action-button";
-import { Card } from "@/components/ui";
+import { ButtonLink, Card } from "@/components/ui";
 import { orgTypeLabels } from "@/config/brand";
 import { createClient } from "@/lib/supabase/server";
 import { AddOrganiserForm } from "@/components/org-forms";
@@ -61,6 +61,16 @@ export async function OrgDetail({ orgId, asAdmin }: { orgId: string; asAdmin: bo
         >
           New code
         </ActionButton>
+      </Card>
+
+      <Card className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-display text-lg font-bold">Qualifiers</p>
+          <p className="text-sm text-muted">
+            Run a qualifier only your members can enter. Start from scratch or from a published league challenge.
+          </p>
+        </div>
+        <ButtonLink href={`/studio/new?org=${org.id}`} variant="secondary">Run a qualifier</ButtonLink>
       </Card>
 
       {asAdmin && (

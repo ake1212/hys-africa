@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./env";
 
 // Signed-in areas. Anyone not signed in is sent to /sign-in.
-const PROTECTED = ["/home", "/challenges", "/teams", "/portfolio", "/me", "/onboarding", "/admin", "/organiser", "/suspended"];
+const PROTECTED = ["/home", "/challenges", "/studio", "/teams", "/portfolio", "/me", "/onboarding", "/admin", "/organiser", "/suspended"];
 // Pages a signed-in person has no reason to see.
 const SIGNED_OUT_ONLY = ["/sign-in", "/join", "/forgot-password", "/check-email"];
 

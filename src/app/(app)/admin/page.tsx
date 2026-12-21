@@ -11,13 +11,15 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
-  const [participants, staff, onboarded, orgs, members, recent] = await Promise.all([
+  const [participants, staff, onboarded, orgs, members, recent, published, registrations] = await Promise.all([
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "staff")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant").not("onboarded_at", "is", null)),
     count(supabase.from("organisations").select("*", { count: "exact", head: true }).eq("is_active", true)),
     count(supabase.from("organisation_members").select("*", { count: "exact", head: true }).eq("role", "member")),
     supabase.from("audit_log").select("id, action, created_at").order("created_at", { ascending: false }).limit(8),
+    count(supabase.from("challenges").select("*", { count: "exact", head: true }).eq("status", "published")),
+    count(supabase.from("challenge_entries").select("*", { count: "exact", head: true }).eq("status", "registered")),
   ]);
 
   const stats = [
@@ -26,12 +28,14 @@ export default async function AdminPage() {
     { label: "Staff accounts", value: staff },
     { label: "Organisations", value: orgs },
     { label: "In an organisation", value: members },
+    { label: "Published challenges", value: published },
+    { label: "Registrations", value: registrations },
   ];
 
   return (
     <>
       <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Admin</h1>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {stats.map((s) => (
           <Card key={s.label} className="p-4">
             <p className="font-display text-2xl font-bold">{s.value}</p>
@@ -39,7 +43,13 @@ export default async function AdminPage() {
           </Card>
         ))}
       </section>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Link href="/studio" className="block">
+          <Card className="h-full space-y-1 hover:border-brand">
+            <p className="font-display text-lg font-bold">Challenges →</p>
+            <p className="text-sm text-muted">Build, publish and manage challenges and seasons.</p>
+          </Card>
+        </Link>
         <Link href="/admin/users" className="block">
           <Card className="h-full space-y-1 hover:border-brand">
             <p className="font-display text-lg font-bold">People & roles →</p>

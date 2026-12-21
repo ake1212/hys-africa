@@ -1,8 +1,12 @@
+import { requestTime } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tracks } from "@/config/brand";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
 import { ComingSoon } from "@/components/coming-soon";
+import { ChallengeCard, challengeSummaryColumns, type ChallengeSummary } from "@/components/challenge-card";
+import { challengePhase } from "@/lib/challenges";
+import { createClient } from "@/lib/supabase/server";
 import { firstName, requireViewer, type Viewer } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Home" };
@@ -22,6 +26,15 @@ function StaffHome({ viewer }: { viewer: Viewer }) {
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
+          {(viewer.isAdmin || viewer.organises.length > 0) && (
+            <Card className="space-y-2">
+              <p className="font-display text-lg font-bold">Challenge studio</p>
+              <p className="text-sm text-muted">
+                {viewer.isAdmin ? "Build, publish and manage challenges." : "Build and run qualifiers for your organisation."}
+              </p>
+              <ButtonLink href="/studio" variant="secondary">Open studio</ButtonLink>
+            </Card>
+          )}
           {viewer.isAdmin && (
             <Card className="space-y-2">
               <p className="font-display text-lg font-bold">Admin</p>
@@ -47,8 +60,40 @@ function StaffHome({ viewer }: { viewer: Viewer }) {
   );
 }
 
-function ParticipantHome({ viewer }: { viewer: Viewer }) {
+async function ParticipantHome({ viewer }: { viewer: Viewer }) {
   const myTracks = tracks.filter((t) => viewer.profile.interests.includes(t.slug));
+  const supabase = await createClient();
+  const org = viewer.membership?.organisationId;
+  let openQuery = supabase
+    .from("challenges")
+    .select(challengeSummaryColumns)
+    .eq("status", "published")
+    .eq("entry_mode", "individual")
+    .order("registration_closes_at", { ascending: true })
+    .limit(30);
+  openQuery = org ? openQuery.or(`organisation_id.is.null,organisation_id.eq.${org}`) : openQuery.is("organisation_id", null);
+  const [{ data: openData }, { data: entryData }] = await Promise.all([
+    openQuery,
+    supabase
+      .from("challenge_entries")
+      .select(`challenges(${challengeSummaryColumns})`)
+      .eq("user_id", viewer.id)
+      .eq("status", "registered"),
+  ]);
+  const now = await requestTime();
+  const mineAll = (entryData ?? [])
+    .map((e) => e.challenges as ChallengeSummary | null)
+    .filter((c): c is ChallengeSummary => !!c);
+  const mine = mineAll.filter((c) => {
+    const p = challengePhase(c, now);
+    return p === "open" || p === "in_progress";
+  });
+  const mineIds = new Set(mineAll.map((c) => c.id));
+  const interest = new Set<string>(viewer.profile.interests);
+  const open = ((openData ?? []) as ChallengeSummary[])
+    .filter((c) => challengePhase(c, now) === "open" && !mineIds.has(c.id))
+    .sort((a, b) => Number(interest.has(b.track_slug)) - Number(interest.has(a.track_slug)))
+    .slice(0, 3);
   return (
     <>
       <section className="space-y-1">
@@ -58,7 +103,7 @@ function ParticipantHome({ viewer }: { viewer: Viewer }) {
 
       <section className="grid grid-cols-3 gap-3">
         {[
-          { label: "Challenges done", value: "0" },
+          { label: "Challenges entered", value: String(mineAll.length) },
           { label: "Best score", value: "–" },
           { label: "Discovery League", value: "Lvl 1" },
         ].map((s) => (
@@ -87,23 +132,54 @@ function ParticipantHome({ viewer }: { viewer: Viewer }) {
         </Card>
       )}
 
+
+      {mine.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-bold">Your challenges</h2>
+          <ul className="space-y-3">
+            {mine.map((c) => (
+              <li key={c.id}>
+                <ChallengeCard c={c} href={`/challenges/${c.slug}`} now={now} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-lg font-bold">Open now</h2>
+          <Link href="/challenges" className="text-sm font-semibold text-brand">All challenges →</Link>
+        </div>
+        {open.length ? (
+          <ul className="space-y-3">
+            {open.map((c) => (
+              <li key={c.id}>
+                <ChallengeCard c={c} href={`/challenges/${c.slug}`} now={now} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-line p-5 text-sm text-muted">
+            No challenges are open for registration right now. New ones are published regularly, so check back soon.
+          </p>
+        )}
+      </section>
+
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold">Your tracks</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           {myTracks.map((t) => (
-            <Card key={t.slug} className="space-y-2 p-4">
-              <TrackBar slug={t.slug} />
-              <p className="font-semibold leading-snug">{t.name}</p>
-              <p className="text-xs text-muted">{t.blurb}</p>
-            </Card>
+            <Link key={t.slug} href={`/challenges?track=${t.slug}`} className="block">
+              <Card className="h-full space-y-2 p-4 hover:border-brand">
+                <TrackBar slug={t.slug} />
+                <p className="font-semibold leading-snug">{t.name}</p>
+                <p className="text-xs text-muted">{t.blurb}</p>
+              </Card>
+            </Link>
           ))}
         </div>
       </section>
-
-      <ComingSoon phase={2} title="This week's challenges">
-        When the first discovery challenges are published, they&apos;ll appear here, starting
-        with your tracks.
-      </ComingSoon>
     </>
   );
 }

@@ -11,6 +11,7 @@ function roleLinks(viewer: Viewer | null): NavItem[] {
   if (!viewer) return [];
   const links: NavItem[] = [];
   if (viewer.organises.length) links.push({ href: "/organiser", label: "My organisation", icon: "organisation" });
+  if (viewer.isAdmin || viewer.organises.length) links.push({ href: "/studio", label: "Challenge studio", icon: "studio" });
   if (viewer.isAdmin) links.push({ href: "/admin", label: "Admin", icon: "admin" });
   return links;
 }

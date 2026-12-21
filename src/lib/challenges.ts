@@ -1,0 +1,125 @@
+import { brand, tracks, type TrackSlug } from "@/config/brand";
+import type { Enums } from "@/lib/supabase/database.types";
+
+export type Stage = Enums<"challenge_stage">;
+export type ChallengeStatus = Enums<"challenge_status">;
+export type EntryMode = Enums<"entry_mode">;
+
+export const stageLabels: Record<Stage, string> = {
+  discovery: "Discovery",
+  qualifier: "Qualifier",
+  regional: "Regional League",
+  national: "National Championship",
+  continental: "Continental",
+};
+
+// Stages that can be chosen when building a challenge. Continental stays hidden.
+export const buildableStages: Stage[] = ["discovery", "qualifier", "regional", "national"];
+
+export const entryModeLabels: Record<EntryMode, string> = {
+  individual: "Individual",
+  team: "Team",
+};
+
+export const DEFAULT_TIE_BREAK =
+  "If two entries have the same total, the higher score in Practical execution wins. " +
+  "If still tied, the higher score in Understanding of the problem, then Feasibility. " +
+  "If still tied, the judges decide together.";
+
+export function trackOf(slug: string) {
+  return tracks.find((t) => t.slug === slug) ?? tracks[0];
+}
+
+export function isTrackSlug(v: string): v is TrackSlug {
+  return tracks.some((t) => t.slug === v);
+}
+
+type Timeline = {
+  status: ChallengeStatus;
+  registration_opens_at: string | null;
+  registration_closes_at: string | null;
+  submission_deadline: string | null;
+  results_at: string | null;
+};
+
+export type Phase = "draft" | "cancelled" | "upcoming" | "open" | "in_progress" | "closed";
+
+// Where a challenge is in its timeline. `now` must come from request time.
+export function challengePhase(c: Timeline, now: number): Phase {
+  if (c.status === "draft") return "draft";
+  if (c.status === "cancelled") return "cancelled";
+  const t = (v: string | null) => (v ? new Date(v).getTime() : NaN);
+  if (!(now >= t(c.registration_opens_at))) return "upcoming";
+  if (now < t(c.registration_closes_at)) return "open";
+  if (now < t(c.submission_deadline)) return "in_progress";
+  return "closed";
+}
+
+const shortFmt = new Intl.DateTimeFormat("en-KE", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: brand.pilot.timezone,
+});
+const longFmt = new Intl.DateTimeFormat("en-KE", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: brand.pilot.timezone,
+});
+const dayFmt = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: brand.pilot.timezone });
+
+export const fmtShort = (iso: string | null) => (iso ? shortFmt.format(new Date(iso)) : "Not set");
+export const fmtLong = (iso: string | null) => (iso ? longFmt.format(new Date(iso)) : "Not set");
+export const fmtDay = (iso: string | null) => (iso ? dayFmt.format(new Date(iso)) : "Not set");
+
+export function phaseLabel(c: Timeline, now: number) {
+  switch (challengePhase(c, now)) {
+    case "draft":
+      return "Draft";
+    case "cancelled":
+      return "Cancelled";
+    case "upcoming":
+      return `Opens ${fmtShort(c.registration_opens_at)}`;
+    case "open":
+      return `Open · register by ${fmtShort(c.registration_closes_at)}`;
+    case "in_progress":
+      return `Registration closed · work due ${fmtShort(c.submission_deadline)}`;
+    case "closed":
+      return "Closed";
+  }
+}
+
+export const phaseTone: Record<Phase, string> = {
+  draft: "bg-line/60 text-ink",
+  cancelled: "bg-red-50 text-red-800",
+  upcoming: "bg-accent-soft text-ink",
+  open: "bg-brand-soft text-brand-strong",
+  in_progress: "bg-surface text-muted border border-line",
+  closed: "bg-surface text-muted border border-line",
+};
+
+// Kenya keeps East Africa Time (UTC+3) all year, so a fixed offset is exact.
+const NAIROBI_OFFSET = "+03:00";
+
+// ISO timestamp -> value for <input type="datetime-local"> in Nairobi time.
+export function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const d = new Date(new Date(iso).getTime() + 3 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 16);
+}
+
+// <input type="datetime-local"> value in Nairobi time -> ISO timestamp, or null.
+export function fromLocalInput(value: string): string | null | undefined {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined;
+  const d = new Date(`${value}:00${NAIROBI_OFFSET}`);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}

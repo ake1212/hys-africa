@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const inputClass =
   "block w-full min-h-12 rounded-xl border border-line bg-surface px-4 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 aria-[invalid=true]:border-red-600";
@@ -10,7 +10,7 @@ export function Field({
   error,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   htmlFor: string;
   hint?: ReactNode;
   error?: string;
@@ -44,6 +44,22 @@ export function Input({
       aria-invalid={invalid || undefined}
       aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
       className={`${inputClass} ${className}`}
+    />
+  );
+}
+
+export function Textarea({
+  invalid,
+  className = "",
+  ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
+  return (
+    <textarea
+      rows={4}
+      {...props}
+      aria-invalid={invalid || undefined}
+      aria-describedby={invalid && props.id ? `${props.id}-error` : undefined}
+      className={`${inputClass} py-3 leading-relaxed ${className}`}
     />
   );
 }

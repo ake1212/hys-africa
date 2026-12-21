@@ -1,4 +1,6 @@
-// Generated from the Supabase schema (Phase 1). Regenerate after migrations.
+// Generated from the Supabase schema (Phase 2). Regenerate after migrations.
+// Hand edit: challenge_problems is an internal function, not a column the API
+// can read, so it is left out of the challenges row type.
 export type Json =
   | string
   | number
@@ -8,6 +10,8 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "17.2"
   }
@@ -51,6 +55,206 @@ export type Database = {
           },
         ]
       }
+      challenge_criteria: {
+        Row: {
+          challenge_id: string
+          description: string
+          id: number
+          max_points: number
+          name: string
+          position: number
+        }
+        Insert: {
+          challenge_id: string
+          description?: string
+          id?: never
+          max_points: number
+          name: string
+          position: number
+        }
+        Update: {
+          challenge_id?: string
+          description?: string
+          id?: never
+          max_points?: number
+          name?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_criteria_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenge_entries: {
+        Row: {
+          challenge_id: string
+          id: string
+          registered_at: string
+          status: Database["public"]["Enums"]["entry_status"]
+          user_id: string
+          withdrawn_at: string | null
+        }
+        Insert: {
+          challenge_id: string
+          id?: string
+          registered_at?: string
+          status?: Database["public"]["Enums"]["entry_status"]
+          user_id: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          challenge_id?: string
+          id?: string
+          registered_at?: string
+          status?: Database["public"]["Enums"]["entry_status"]
+          user_id?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_entries_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenges: {
+        Row: {
+          advance_quota: number | null
+          background: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          community: string
+          created_at: string
+          created_by: string | null
+          eligibility: string
+          entry_mode: Database["public"]["Enums"]["entry_mode"]
+          expected_submission: string
+          id: string
+          limitations: string
+          materials: string
+          max_age: number
+          max_entries: number | null
+          min_age: number
+          opportunities: string
+          organisation_id: string | null
+          problem: string
+          published_at: string | null
+          registration_closes_at: string | null
+          registration_opens_at: string | null
+          resources: string
+          results_at: string | null
+          rewards: string
+          safety: string
+          season_id: string | null
+          slug: string
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          status: Database["public"]["Enums"]["challenge_status"]
+          submission_deadline: string | null
+          summary: string
+          team_max: number | null
+          team_min: number | null
+          tie_break: string
+          time_limit: string
+          title: string
+          track_slug: string
+          updated_at: string
+        }
+        Insert: {
+          advance_quota?: number | null
+          background?: string
+          community?: string
+          eligibility?: string
+          entry_mode?: Database["public"]["Enums"]["entry_mode"]
+          expected_submission?: string
+          limitations?: string
+          materials?: string
+          max_age?: number
+          max_entries?: number | null
+          min_age?: number
+          opportunities?: string
+          organisation_id?: string | null
+          problem?: string
+          registration_closes_at?: string | null
+          registration_opens_at?: string | null
+          resources?: string
+          results_at?: string | null
+          rewards?: string
+          safety?: string
+          season_id?: string | null
+          stage?: Database["public"]["Enums"]["challenge_stage"]
+          submission_deadline?: string | null
+          summary?: string
+          team_max?: number | null
+          team_min?: number | null
+          tie_break?: string
+          time_limit?: string
+          title: string
+          track_slug: string
+        }
+        Update: {
+          advance_quota?: number | null
+          background?: string
+          community?: string
+          eligibility?: string
+          entry_mode?: Database["public"]["Enums"]["entry_mode"]
+          expected_submission?: string
+          limitations?: string
+          materials?: string
+          max_age?: number
+          max_entries?: number | null
+          min_age?: number
+          opportunities?: string
+          organisation_id?: string | null
+          problem?: string
+          registration_closes_at?: string | null
+          registration_opens_at?: string | null
+          resources?: string
+          results_at?: string | null
+          rewards?: string
+          safety?: string
+          season_id?: string | null
+          stage?: Database["public"]["Enums"]["challenge_stage"]
+          submission_deadline?: string | null
+          summary?: string
+          team_max?: number | null
+          team_min?: number | null
+          tie_break?: string
+          time_limit?: string
+          title?: string
+          track_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenges_organisation_id_fkey"
+            columns: ["organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenges_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenges_track_slug_fkey"
+            columns: ["track_slug"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       consents: {
         Row: {
           accepted_at: string
@@ -76,15 +280,39 @@ export type Database = {
         Relationships: []
       }
       counties: {
-        Row: { code: number; name: string; region: string }
-        Insert: { code: number; name: string; region: string }
-        Update: { code?: number; name?: string; region?: string }
+        Row: {
+          code: number
+          name: string
+          region: string
+        }
+        Insert: {
+          code: number
+          name: string
+          region: string
+        }
+        Update: {
+          code?: number
+          name?: string
+          region?: string
+        }
         Relationships: []
       }
       organisation_join_codes: {
-        Row: { code: string; organisation_id: string; updated_at: string }
-        Insert: { code: string; organisation_id: string; updated_at?: string }
-        Update: { code?: string; organisation_id?: string; updated_at?: string }
+        Row: {
+          code: string
+          organisation_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          organisation_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          organisation_id?: string
+          updated_at?: string
+        }
         Relationships: [
           {
             foreignKeyName: "organisation_join_codes_organisation_id_fkey"
@@ -224,6 +452,54 @@ export type Database = {
           },
         ]
       }
+      seasons: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_on: string
+        }
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_on: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_on?: string
+        }
+        Relationships: []
+      }
+      tracks: {
+        Row: {
+          is_active: boolean
+          name: string
+          position: number
+          slug: string
+        }
+        Insert: {
+          is_active?: boolean
+          name: string
+          position: number
+          slug: string
+        }
+        Update: {
+          is_active?: boolean
+          name?: string
+          position?: number
+          slug?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           granted_at: string
@@ -250,7 +526,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_add_organiser: { Args: { p_email: string; p_org: string }; Returns: string }
+      admin_add_organiser: {
+        Args: { p_email: string; p_org: string }
+        Returns: string
+      }
       admin_list_users: {
         Args: { p_limit?: number; p_offset?: number; p_search?: string }
         Returns: {
@@ -268,9 +547,15 @@ export type Database = {
           roles: Database["public"]["Enums"]["staff_role"][]
         }[]
       }
-      admin_remove_organiser: { Args: { p_org: string; p_user: string }; Returns: undefined }
+      admin_remove_organiser: {
+        Args: { p_org: string; p_user: string }
+        Returns: undefined
+      }
       admin_set_account_type: {
-        Args: { p_type: Database["public"]["Enums"]["account_type"]; p_user: string }
+        Args: {
+          p_type: Database["public"]["Enums"]["account_type"]
+          p_user: string
+        }
         Returns: undefined
       }
       admin_set_staff_role: {
@@ -281,7 +566,42 @@ export type Database = {
         }
         Returns: undefined
       }
-      admin_set_suspended: { Args: { p_suspended: boolean; p_user: string }; Returns: undefined }
+      admin_set_suspended: {
+        Args: { p_suspended: boolean; p_user: string }
+        Returns: undefined
+      }
+      can_manage_challenge: { Args: { p_challenge: string }; Returns: boolean }
+      cancel_challenge: {
+        Args: { p_challenge: string; p_reason: string }
+        Returns: undefined
+      }
+      challenge_entrants: {
+        Args: { p_challenge: string }
+        Returns: {
+          age: number | null
+          county_name: string | null
+          full_name: string
+          organisation_name: string | null
+          registered_at: string
+          status: Database["public"]["Enums"]["entry_status"]
+          user_id: string
+        }[]
+      }
+      challenge_entry_counts: {
+        Args: { p_challenges: string[] }
+        Returns: {
+          challenge_id: string
+          registered: number
+        }[]
+      }
+      challenge_publish_checklist: {
+        Args: { p_challenge: string }
+        Returns: string[]
+      }
+      copy_challenge: {
+        Args: { p_challenge: string; p_org?: string }
+        Returns: string
+      }
       has_staff_role: {
         Args: { p_role: Database["public"]["Enums"]["staff_role"] }
         Returns: boolean
@@ -289,14 +609,45 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_org_organiser: { Args: { p_org: string }; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: string }
-      leave_organisation: { Args: Record<PropertyKey, never>; Returns: undefined }
+      leave_organisation: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       organises_member: { Args: { p_user: string }; Returns: boolean }
+      publish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       regenerate_join_code: { Args: { p_org: string }; Returns: string }
+      register_for_challenge: {
+        Args: { p_challenge: string }
+        Returns: undefined
+      }
+      set_challenge_criteria: {
+        Args: { p_challenge: string; p_items: Json }
+        Returns: undefined
+      }
+      unpublish_challenge: { Args: { p_challenge: string }; Returns: undefined }
+      withdraw_from_challenge: {
+        Args: { p_challenge: string }
+        Returns: undefined
+      }
     }
     Enums: {
       account_type: "participant" | "staff"
+      challenge_stage:
+        | "discovery"
+        | "qualifier"
+        | "regional"
+        | "national"
+        | "continental"
+      challenge_status: "draft" | "published" | "cancelled"
+      entry_mode: "individual" | "team"
+      entry_status: "registered" | "withdrawn"
       gender: "female" | "male" | "other" | "prefer_not_to_say"
-      occupation: "student" | "employed" | "self_employed" | "seeking_work" | "other"
+      occupation:
+        | "student"
+        | "employed"
+        | "self_employed"
+        | "seeking_work"
+        | "other"
       org_member_role: "member" | "organiser"
       org_type: "institution" | "community"
       staff_role: "admin" | "judge"
@@ -307,6 +658,148 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database["public"]
-export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"]
-export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T]
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      account_type: ["participant", "staff"],
+      challenge_stage: [
+        "discovery",
+        "qualifier",
+        "regional",
+        "national",
+        "continental",
+      ],
+      challenge_status: ["draft", "published", "cancelled"],
+      entry_mode: ["individual", "team"],
+      entry_status: ["registered", "withdrawn"],
+      gender: ["female", "male", "other", "prefer_not_to_say"],
+      occupation: [
+        "student",
+        "employed",
+        "self_employed",
+        "seeking_work",
+        "other",
+      ],
+      org_member_role: ["member", "organiser"],
+      org_type: ["institution", "community"],
+      staff_role: ["admin", "judge"],
+    },
+  },
+} as const

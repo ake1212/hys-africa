@@ -77,6 +77,13 @@ export async function requireOrganiserOf(orgId: string): Promise<Viewer> {
   return viewer;
 }
 
+// Admins and organisers build challenges in the studio.
+export async function requireStudio(): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!viewer.isAdmin && viewer.organises.length === 0) redirect("/home");
+  return viewer;
+}
+
 export function firstName(viewer: Viewer) {
   return viewer.profile.preferred_name || viewer.profile.full_name.split(" ")[0];
 }
