@@ -68,18 +68,20 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
     .from("challenges")
     .select(challengeSummaryColumns)
     .eq("status", "published")
-    .eq("entry_mode", "individual")
     .order("registration_closes_at", { ascending: true })
     .limit(30);
   openQuery = org ? openQuery.or(`organisation_id.is.null,organisation_id.eq.${org}`) : openQuery.is("organisation_id", null);
-  const [{ data: openData }, { data: entryData }] = await Promise.all([
+  const [{ data: openData }, { data: entryData }, { data: subData }] = await Promise.all([
     openQuery,
     supabase
       .from("challenge_entries")
       .select(`challenges(${challengeSummaryColumns})`)
       .eq("user_id", viewer.id)
       .eq("status", "registered"),
+    // Own and team submissions (row-level security limits it to those).
+    supabase.from("submissions").select("challenge_id, version"),
   ]);
+  const submitted = new Map((subData ?? []).map((s) => [s.challenge_id, s.version]));
   const now = await requestTime();
   const mineAll = (entryData ?? [])
     .map((e) => e.challenges as ChallengeSummary | null)
@@ -139,7 +141,20 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
           <ul className="space-y-3">
             {mine.map((c) => (
               <li key={c.id}>
-                <ChallengeCard c={c} href={`/challenges/${c.slug}`} now={now} />
+                <ChallengeCard
+                  c={c}
+                  href={`/challenges/${c.slug}`}
+                  now={now}
+                  aside={
+                    submitted.get(c.id) ? (
+                      <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-strong">✓ Submitted</span>
+                    ) : (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                        {submitted.has(c.id) ? "Draft, not submitted" : "Not started"}
+                      </span>
+                    )
+                  }
+                />
               </li>
             ))}
           </ul>

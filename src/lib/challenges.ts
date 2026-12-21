@@ -80,6 +80,19 @@ export const fmtShort = (iso: string | null) => (iso ? shortFmt.format(new Date(
 export const fmtLong = (iso: string | null) => (iso ? longFmt.format(new Date(iso)) : "Not set");
 export const fmtDay = (iso: string | null) => (iso ? dayFmt.format(new Date(iso)) : "Not set");
 
+// "2 days 4 hours left", "35 minutes left"; null once the time has passed.
+export function timeLeft(iso: string | null, now: number): string | null {
+  if (!iso) return null;
+  const mins = Math.floor((new Date(iso).getTime() - now) / 60000);
+  if (mins <= 0) return null;
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  if (days > 0) return `${plural(days, "day")}${hours ? ` ${plural(hours, "hour")}` : ""} left`;
+  if (hours > 0) return `${plural(hours, "hour")} left`;
+  return `${plural(Math.max(1, mins), "minute")} left`;
+}
+
 export function phaseLabel(c: Timeline, now: number) {
   switch (challengePhase(c, now)) {
     case "draft":

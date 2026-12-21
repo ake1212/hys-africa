@@ -7,6 +7,7 @@ import { copyChallenge, registerForChallenge, withdrawFromChallenge } from "@/ap
 import { PhaseChip } from "@/components/challenge-card";
 import { RichText } from "@/components/rich-text";
 import { StateAction } from "@/components/state-action";
+import { CreateTeamForm, JoinTeamForm } from "@/components/team-forms";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
 import type { TrackSlug } from "@/config/brand";
 import { requireViewer, type Viewer } from "@/lib/auth";
@@ -41,6 +42,15 @@ function Notice({ children, tone = "neutral" }: { children: ReactNode; tone?: "n
   return <div className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>{children}</div>;
 }
 
+type MyTeam = { team_id: string; name: string; members: number; is_captain: boolean };
+type MySubmission = { status: "draft" | "submitted"; version: number } | null;
+
+function SubmissionStatus({ sub, open }: { sub: MySubmission; open: boolean }) {
+  if (sub?.version) return <>✓ Submitted (version {sub.version}).{open ? " You can still update it." : ""}</>;
+  if (sub) return <>Draft started, not submitted yet.</>;
+  return <>Not started yet.</>;
+}
+
 // What a participant can do here, and why not when they can't.
 function EntryPanel({
   c,
@@ -48,47 +58,75 @@ function EntryPanel({
   now,
   registered,
   count,
+  team,
+  sub,
 }: {
   c: Challenge;
   viewer: Viewer;
   now: number;
   registered: boolean;
   count: number;
+  team: MyTeam | null;
+  sub: MySubmission;
 }) {
   const phase = challengePhase(c, now);
   const full = c.max_entries != null && count >= c.max_entries;
+  const canSubmitNow = phase === "open" || phase === "in_progress";
 
   if (c.status === "cancelled")
     return <Notice tone="bad">This challenge was cancelled. {c.cancel_reason}</Notice>;
   if (c.status === "draft") return <Notice>Draft preview: participants can&apos;t see this yet.</Notice>;
   if (viewer.isStaff) return <Notice>Staff accounts can&apos;t enter challenges.</Notice>;
 
+  if (registered && team)
+    return (
+      <div className="space-y-3">
+        <Notice tone="good">
+          <p>
+            <strong>✓ You&apos;re in team {team.name}</strong> ({team.members} of {c.team_max}
+            {team.is_captain ? ", you're the captain" : ""}).
+          </p>
+          <p className="mt-1">
+            <SubmissionStatus sub={sub} open={canSubmitNow} />{" "}
+            {canSubmitNow ? `Deadline: ${fmtLong(c.submission_deadline)}.` : ""}
+          </p>
+        </Notice>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/challenges/${c.slug}/submit`}>{canSubmitNow ? "Team submission" : "View submission"}</ButtonLink>
+          <ButtonLink href={`/teams/${team.team_id}`} variant="secondary">Team page</ButtonLink>
+        </div>
+      </div>
+    );
+
   if (registered)
     return (
       <div className="space-y-3">
         <Notice tone="good">
-          <strong>✓ You&apos;re registered.</strong> Submit your work before {fmtLong(c.submission_deadline)}. Submitting
-          opens here in the next update of the app.
+          <p>
+            <strong>✓ You&apos;re registered.</strong>{" "}
+            {canSubmitNow ? `Submit your work before ${fmtLong(c.submission_deadline)}.` : ""}
+          </p>
+          <p className="mt-1">
+            <SubmissionStatus sub={sub} open={canSubmitNow} />
+          </p>
         </Notice>
-        {phase === "open" || phase === "in_progress" ? (
+        {canSubmitNow || sub?.version ? (
+          <ButtonLink href={`/challenges/${c.slug}/submit`}>
+            {!canSubmitNow ? "View submission" : sub ? "Continue my submission" : "Start my submission"}
+          </ButtonLink>
+        ) : null}
+        {canSubmitNow ? (
           <StateAction
             action={withdrawFromChallenge}
             fields={{ id: c.id }}
             label="Withdraw"
             variant="danger"
-            confirmText="Withdraw from this challenge?"
+            confirmText="Withdraw from this challenge? Your draft is kept if you register again."
           />
         ) : null}
       </div>
     );
 
-  if (c.entry_mode === "team")
-    return (
-      <Notice>
-        This is a team challenge ({c.team_min}–{c.team_max} people). Team registration opens with the Teams feature,
-        coming soon.
-      </Notice>
-    );
   if (phase === "upcoming") return <Notice>Registration opens {fmtLong(c.registration_opens_at)}.</Notice>;
   if (phase !== "open") return <Notice>Registration has closed.</Notice>;
 
@@ -97,6 +135,25 @@ function EntryPanel({
     return <Notice tone="bad">This challenge is for ages {c.min_age} to {c.max_age}.</Notice>;
   if (c.organisation_id && viewer.membership?.organisationId !== c.organisation_id)
     return <Notice tone="bad">This qualifier is only for members of {c.organisations?.name ?? "its organisation"}.</Notice>;
+  if (c.entry_mode === "team") {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm">
+          This is a team challenge for {c.team_min}–{c.team_max} people. Start a team and invite friends, or join a team
+          with its code. Each member must be eligible.
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {full ? (
+            <Notice tone="bad">No more teams can be created: the challenge is full. You can still join a team.</Notice>
+          ) : (
+            <CreateTeamForm challengeId={c.id} />
+          )}
+          <JoinTeamForm />
+        </div>
+        <p className="text-xs text-muted">Free to enter. Teams form until {fmtLong(c.registration_closes_at)}.</p>
+      </div>
+    );
+  }
   if (full) return <Notice tone="bad">This challenge is full.</Notice>;
 
   return (
@@ -121,14 +178,24 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   if (!data) notFound();
   const c = data as Challenge;
 
-  const [criteriaRes, entryRes, countRes] = await Promise.all([
+  const [criteriaRes, entryRes, countRes, teamsRes] = await Promise.all([
     supabase.from("challenge_criteria").select("name, description, max_points").eq("challenge_id", c.id).order("position"),
-    supabase.from("challenge_entries").select("status").eq("challenge_id", c.id).eq("user_id", viewer.id).maybeSingle(),
+    supabase.from("challenge_entries").select("status, team_id").eq("challenge_id", c.id).eq("user_id", viewer.id).maybeSingle(),
     supabase.rpc("challenge_entry_counts", { p_challenges: [c.id] }),
+    c.entry_mode === "team" && !viewer.isStaff ? supabase.rpc("my_teams") : Promise.resolve({ data: [] }),
   ]);
   const criteria = criteriaRes.data ?? [];
   const registered = entryRes.data?.status === "registered";
-  const count = countRes.data?.[0]?.registered ?? 0;
+  const people = countRes.data?.[0]?.registered ?? 0;
+  const teamCount = countRes.data?.[0]?.teams ?? 0;
+  const count = c.entry_mode === "team" ? teamCount : people;
+  const team = (teamsRes.data ?? []).find((t) => t.challenge_id === c.id) ?? null;
+  let sub: MySubmission = null;
+  if (registered) {
+    let q = supabase.from("submissions").select("status, version").eq("challenge_id", c.id);
+    q = team ? q.eq("team_id", team.team_id) : q.eq("user_id", viewer.id);
+    sub = (await q.maybeSingle()).data;
+  }
   const canManage = viewer.isAdmin || viewer.organises.some((o) => o.id === c.organisation_id);
   const templateOrgs = viewer.isAdmin ? [] : viewer.organises.filter((o) => o.id !== c.organisation_id);
   const now = await requestTime();
@@ -140,7 +207,9 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
     ["Entry", c.entry_mode === "team" ? `Team of ${c.team_min}–${c.team_max}` : entryModeLabels[c.entry_mode]],
     ["Who can enter", c.organisation_id ? `Members of ${c.organisations?.name ?? "the organisation"}` : "Everyone in the pilot"],
     ["Ages", `${c.min_age}–${c.max_age}`],
-    ["Registered", c.max_entries ? `${count} of ${c.max_entries}` : String(count)],
+    c.entry_mode === "team"
+      ? ["Teams", `${c.max_entries ? `${teamCount} of ${c.max_entries}` : teamCount} (${people} people)`]
+      : ["Registered", c.max_entries ? `${count} of ${c.max_entries}` : String(count)],
   ];
   if (c.seasons?.name) facts.push(["Season", c.seasons.name]);
   if (c.time_limit) facts.push(["Time limit", c.time_limit]);
@@ -163,7 +232,7 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
       </div>
 
       <Card className="space-y-3">
-        <EntryPanel c={c} viewer={viewer} now={now} registered={registered} count={count} />
+        <EntryPanel c={c} viewer={viewer} now={now} registered={registered} count={count} team={team} sub={sub} />
         {canManage && (
           <ButtonLink href={`/studio/${c.id}`} variant="secondary">Edit in studio</ButtonLink>
         )}

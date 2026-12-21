@@ -96,6 +96,7 @@ export type Database = {
           id: string
           registered_at: string
           status: Database["public"]["Enums"]["entry_status"]
+          team_id: string | null
           user_id: string
           withdrawn_at: string | null
         }
@@ -121,6 +122,13 @@ export type Database = {
             columns: ["challenge_id"]
             isOneToOne: false
             referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_entries_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]
@@ -479,6 +487,111 @@ export type Database = {
         }
         Relationships: []
       }
+      submission_files: {
+        Row: {
+          created_at: string
+          id: string
+          kind: "photo" | "pdf"
+          name: string
+          path: string
+          removed_at: string | null
+          size_bytes: number
+          submission_id: string
+          uploaded_by: string | null
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "submission_files_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submission_versions: {
+        Row: {
+          body: string
+          file_ids: string[]
+          id: number
+          links: Json
+          submission_id: string
+          submitted_at: string
+          submitted_by: string | null
+          title: string
+          version: number
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "submission_versions_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submissions: {
+        Row: {
+          body: string
+          challenge_id: string
+          created_at: string
+          id: string
+          links: Json
+          status: Database["public"]["Enums"]["submission_status"]
+          submitted_at: string | null
+          team_id: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string | null
+          version: number
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "submissions_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submissions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          captain_id: string | null
+          challenge_id: string
+          created_at: string
+          id: string
+          invite_code: string
+          name: string
+          updated_at: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "teams_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tracks: {
         Row: {
           is_active: boolean
@@ -526,6 +639,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_submission_file: {
+        Args: { p_name: string; p_path: string; p_submission: string }
+        Returns: string
+      }
       admin_add_organiser: {
         Args: { p_email: string; p_org: string }
         Returns: string
@@ -584,6 +701,8 @@ export type Database = {
           organisation_name: string | null
           registered_at: string
           status: Database["public"]["Enums"]["entry_status"]
+          submitted_version: number | null
+          team_name: string | null
           user_id: string
         }[]
       }
@@ -592,14 +711,33 @@ export type Database = {
         Returns: {
           challenge_id: string
           registered: number
+          teams: number
         }[]
       }
       challenge_publish_checklist: {
         Args: { p_challenge: string }
         Returns: string[]
       }
+      challenge_submissions: {
+        Args: { p_challenge: string }
+        Returns: {
+          active: boolean
+          entrant_name: string
+          links: number
+          pdfs: number
+          photos: number
+          submission_id: string
+          submitted_at: string
+          team_id: string | null
+          version: number
+        }[]
+      }
       copy_challenge: {
         Args: { p_challenge: string; p_org?: string }
+        Returns: string
+      }
+      create_team: {
+        Args: { p_challenge: string; p_name: string }
         Returns: string
       }
       has_staff_role: {
@@ -609,10 +747,35 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_org_organiser: { Args: { p_org: string }; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: string }
+      join_team: { Args: { p_code: string }; Returns: string }
       leave_organisation: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      leave_team: { Args: { p_team: string }; Returns: string }
+      make_team_captain: {
+        Args: { p_team: string; p_user: string }
+        Returns: undefined
+      }
+      my_teams: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          challenge_id: string
+          challenge_slug: string
+          challenge_title: string
+          invite_code: string
+          is_captain: boolean
+          members: number
+          name: string
+          registration_closes_at: string | null
+          submission_deadline: string | null
+          team_id: string
+          team_max: number | null
+          team_min: number | null
+          track_slug: string
+        }[]
+      }
+      new_team_code: { Args: { p_team: string }; Returns: string }
       organises_member: { Args: { p_user: string }; Returns: boolean }
       publish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       regenerate_join_code: { Args: { p_org: string }; Returns: string }
@@ -620,9 +783,38 @@ export type Database = {
         Args: { p_challenge: string }
         Returns: undefined
       }
+      remove_submission_file: { Args: { p_file: string }; Returns: boolean }
+      remove_team_member: {
+        Args: { p_team: string; p_user: string }
+        Returns: undefined
+      }
+      rename_team: {
+        Args: { p_name: string; p_team: string }
+        Returns: undefined
+      }
+      save_submission: {
+        Args: {
+          p_body: string
+          p_links: Json
+          p_submission: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       set_challenge_criteria: {
         Args: { p_challenge: string; p_items: Json }
         Returns: undefined
+      }
+      start_submission: { Args: { p_challenge: string }; Returns: string }
+      submit_submission: { Args: { p_submission: string }; Returns: number }
+      team_roster: {
+        Args: { p_team: string }
+        Returns: {
+          full_name: string
+          is_captain: boolean
+          joined_at: string
+          user_id: string
+        }[]
       }
       unpublish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       withdraw_from_challenge: {
@@ -651,6 +843,7 @@ export type Database = {
       org_member_role: "member" | "organiser"
       org_type: "institution" | "community"
       staff_role: "admin" | "judge"
+      submission_status: "draft" | "submitted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -800,6 +993,7 @@ export const Constants = {
       org_member_role: ["member", "organiser"],
       org_type: ["institution", "community"],
       staff_role: ["admin", "judge"],
+      submission_status: ["draft", "submitted"],
     },
   },
 } as const

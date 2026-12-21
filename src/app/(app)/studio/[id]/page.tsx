@@ -37,7 +37,7 @@ export default async function StudioChallengePage({ params }: PageProps<"/studio
   const canManage = viewer.isAdmin || viewer.organises.some((o) => o.id === c.organisation_id);
   if (!canManage) notFound();
 
-  const [criteriaRes, checklistRes, entrantsRes, seasonsRes, orgsRes] = await Promise.all([
+  const [criteriaRes, checklistRes, entrantsRes, seasonsRes, orgsRes, submissionsRes] = await Promise.all([
     supabase
       .from("challenge_criteria")
       .select("name, description, max_points")
@@ -49,7 +49,9 @@ export default async function StudioChallengePage({ params }: PageProps<"/studio
     viewer.isAdmin
       ? supabase.from("organisations").select("id, name").eq("is_active", true).order("name")
       : Promise.resolve({ data: viewer.organises }),
+    c.status === "draft" ? Promise.resolve({ data: [] }) : supabase.rpc("challenge_submissions", { p_challenge: id }),
   ]);
+  const submissions = submissionsRes.data ?? [];
 
   const criteria = criteriaRes.data ?? [];
   const problems = checklistRes.data ?? [];
@@ -194,6 +196,44 @@ export default async function StudioChallengePage({ params }: PageProps<"/studio
         )}
       </Card>
 
+      {c.status !== "draft" && (
+        <Card className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold">
+              Submissions <span className="text-sm font-normal text-muted">({submissions.length})</span>
+            </h2>
+            <p className="text-sm text-muted">
+              The latest submitted version of each entry. Drafts stay private until they&apos;re submitted.
+            </p>
+          </div>
+          {submissions.length ? (
+            <ul className="divide-y divide-line text-sm">
+              {submissions.map((s) => (
+                <li key={s.submission_id} className={`py-2 ${s.active ? "" : "opacity-50"}`}>
+                  <Link
+                    href={`/studio/${c.id}/submissions/${s.submission_id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 hover:text-brand"
+                  >
+                    <span>
+                      <span className="font-medium">{s.entrant_name}</span>
+                      {s.team_id ? <span className="text-muted"> (team)</span> : null}
+                      {!s.active ? <span className="text-muted"> · withdrawn</span> : null}
+                      <span className="block text-xs text-muted">
+                        Version {s.version} · {s.photos} photo{s.photos === 1 ? "" : "s"} · {s.pdfs} PDF
+                        {s.pdfs === 1 ? "" : "s"} · {s.links} link{s.links === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                    <span className="text-xs text-muted">{fmtShort(s.submitted_at)} →</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Nothing submitted yet.</p>
+          )}
+        </Card>
+      )}
+
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-bold">
           Registered <span className="text-sm font-normal text-muted">({registered.length})</span>
@@ -208,10 +248,16 @@ export default async function StudioChallengePage({ params }: PageProps<"/studio
                     {e.age != null ? `${e.age} · ` : ""}
                     {e.county_name ?? "No county"}
                     {e.organisation_name ? ` · ${e.organisation_name}` : ""}
+                    {e.team_name ? ` · Team ${e.team_name}` : ""}
                   </span>
                 </span>
-                <span className="text-xs text-muted">
+                <span className="text-right text-xs text-muted">
                   {e.status === "withdrawn" ? "Withdrew" : `Registered ${fmtShort(e.registered_at)}`}
+                  {e.status === "registered" ? (
+                    <span className={`block font-semibold ${e.submitted_version ? "text-brand" : ""}`}>
+                      {e.submitted_version ? `✓ Submitted v${e.submitted_version}` : "Not submitted"}
+                    </span>
+                  ) : null}
                 </span>
               </li>
             ))}
