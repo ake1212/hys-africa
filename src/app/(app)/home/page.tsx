@@ -16,7 +16,7 @@ function StaffHome({ viewer }: { viewer: Viewer }) {
         <Card className="space-y-2 bg-accent-soft">
           <p className="font-display text-lg font-bold">Your staff account is ready</p>
           <p className="text-sm text-muted">
-            An HYS Africa admin will give you a judge or organiser role. You&apos;ll see your tools
+            A league admin will give you a judge or organiser role. You&apos;ll see your tools
             here as soon as they do.
           </p>
         </Card>

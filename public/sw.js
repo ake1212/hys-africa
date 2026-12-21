@@ -1,4 +1,4 @@
-// HYS Talent service worker.
+// Africa Youth Talent League service worker.
 // Deliberately small: pages always come from the network (so nobody sees
 // stale scores or deadlines). If a full page load fails because the phone is
 // offline, show a friendly offline page instead of the browser error.

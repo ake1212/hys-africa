@@ -55,7 +55,7 @@ export default async function MePage() {
         />
         <p className="text-xs text-muted">
           Date of birth: {p.date_of_birth ? formatDate(p.date_of_birth) : "not set"}. To correct your name or
-          date of birth, contact the HYS Africa team.
+          date of birth, contact the league team.
         </p>
       </Card>
 

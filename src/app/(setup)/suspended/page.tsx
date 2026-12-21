@@ -10,7 +10,7 @@ export default function SuspendedPage() {
       <h1 className="font-display text-3xl font-bold tracking-tight">Your account is paused</h1>
       <p className="text-muted">
         An administrator has paused this account, so you can&apos;t take part in challenges right
-        now. If you think this is a mistake, please contact the {brand.org} team.
+        now. If you think this is a mistake, please contact the {brand.name} team.
       </p>
     </Container>
   );

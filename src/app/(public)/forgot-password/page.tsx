@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
   const [state, action, pending] = useActionState(requestPasswordReset, initialFormState);
   return (
     <Container className="max-w-md space-y-6 py-10">
-      <title>Reset your password · HYS Talent</title>
+      <title>Reset your password · Talent League</title>
       <h1 className="font-display text-3xl font-bold tracking-tight">Reset your password</h1>
       <p className="text-muted">Enter the email you joined with and we&apos;ll send you a reset link.</p>
       <form action={action} className="space-y-5" noValidate>

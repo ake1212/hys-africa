@@ -30,7 +30,7 @@ export function JoinForm() {
             <input type="radio" name="account_type" value="staff" defaultChecked={v.account_type === "staff"} className="mt-1 accent-[var(--brand)]" />
             <span>
               <span className="block font-semibold">Staff or partner</span>
-              <span className="block text-xs text-muted">Judge, organiser or HYS Africa team (18+)</span>
+              <span className="block text-xs text-muted">Judge, organiser or league team (18+)</span>
             </span>
           </label>
         </div>
@@ -60,7 +60,7 @@ export function JoinForm() {
             <Link href="/privacy" target="_blank" className="font-semibold text-brand underline">
               privacy notice
             </Link>{" "}
-            and agree to {brand.org} using my information to run the programme.
+            and agree to {brand.name} using my information to run the programme.
           </span>
         </label>
         {e.consent ? <p className="text-sm text-red-700">{e.consent}</p> : null}

@@ -26,7 +26,7 @@ async function Onboarding() {
           {viewer.isStaff
             ? viewer.isAdmin || viewer.isJudge || viewer.organises.length
               ? "Add a couple of details and you're done."
-              : "An HYS Africa admin will give you a judge or organiser role once your account is ready."
+              : "A league admin will give you a judge or organiser role once your account is ready."
             : "This takes about a minute and helps us suggest the right first challenge for you."}
         </p>
       </div>

@@ -39,7 +39,7 @@ export default function PartnersPage() {
   return (
     <>
       <PageHeader eyebrow="For partners" title="Run your own league, or back the flagship one">
-        {brand.org} runs the flagship competition. Schools, institutions, companies and community
+        {brand.name} runs the flagship competition. Schools, institutions, companies and community
         groups can organise their own qualifiers on the same platform.
       </PageHeader>
       <Container className="grid gap-4 py-12 md:grid-cols-3">

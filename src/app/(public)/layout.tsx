@@ -52,7 +52,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
       <footer className="mt-16 border-t border-line bg-surface">
         <Container className="grid gap-6 py-10 text-sm text-muted sm:grid-cols-3">
           <div className="space-y-2">
-            <p className="font-display text-base font-bold text-ink">{brand.org}</p>
+            <p className="font-display text-base font-bold text-ink">{brand.name}</p>
             <p>{brand.product}</p>
             <p>Pilot: {brand.pilot.country} · Ages {brand.pilot.minAge}–{brand.pilot.maxAge}</p>
           </div>

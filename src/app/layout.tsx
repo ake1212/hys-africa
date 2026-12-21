@@ -15,7 +15,7 @@ const display = Bricolage_Grotesque({
 
 export const metadata: Metadata = {
   title: {
-    default: `${brand.org} ${brand.product}`,
+    default: `${brand.name} · ${brand.product}`,
     template: `%s · ${brand.shortName}`,
   },
   description: brand.description,

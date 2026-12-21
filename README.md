@@ -1,4 +1,4 @@
-# HYS Africa Youth Talent & Innovation Challenge Platform
+# Africa Youth Talent League
 
 A mobile-first talent league for young people (18–35) in the Kenya pilot. Participants solve practical challenges, receive rubric-based scores and feedback, advance through stages, and build verified portfolios.
 
@@ -24,7 +24,7 @@ The site runs without Supabase settings. In that case the auth session code is s
 ## Layout
 
 - `src/config/brand.ts`: names, tracks, stages and rubric (one place to edit copy)
-- `src/app/globals.css`: brand colour tokens. They are placeholders until the official HYS Africa colours are supplied.
+- `src/app/globals.css`: brand colour tokens. They are placeholders until the final brand colours are supplied.
 - `src/app/(public)`: public website
 - `src/app/(app)`: participant app shell. In Phase 0 it is an open preview; Phase 1 puts it behind sign-in.
 - `src/lib/supabase`: Supabase clients (browser, server, proxy session refresh)

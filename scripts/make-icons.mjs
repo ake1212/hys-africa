@@ -1,5 +1,5 @@
 // Generates the PWA icons in public/icons from the placeholder logo.
-// Run again after the official HYS Africa logo arrives: node scripts/make-icons.mjs
+// Run again after the final logo arrives: node scripts/make-icons.mjs
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 

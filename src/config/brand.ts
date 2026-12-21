@@ -1,11 +1,11 @@
 // Single place for names, copy and pilot settings.
-// Placeholder HYS Africa look: swap colours in globals.css (:root) once the
-// official brand assets are available.
+// Placeholder look: swap colours in globals.css (:root) once final brand
+// assets are available.
 
 export const brand = {
-  org: "HYS Africa",
+  name: "Africa Youth Talent League",
   product: "Youth Talent & Innovation Challenge",
-  shortName: "HYS Talent",
+  shortName: "Talent League",
   tagline: "Show what you can do. Grow what you can build.",
   description:
     "A year-round talent league where young Africans solve practical problems, earn verified portfolios and reach real opportunities.",

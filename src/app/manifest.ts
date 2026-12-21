@@ -3,7 +3,7 @@ import { brand } from "@/config/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${brand.org} ${brand.product}`,
+    name: brand.name,
     short_name: brand.shortName,
     description: brand.description,
     id: "/",

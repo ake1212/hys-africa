@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { brand } from "@/config/brand";
 
-// Placeholder text logo until the official HYS Africa logo is supplied.
+// Placeholder logo until a final logo is designed.
 export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
@@ -16,14 +16,14 @@ export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
 
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5" aria-label={`${brand.org} home`}>
+    <Link href={href} className="flex items-center gap-2.5" aria-label={`${brand.name} home`}>
       <LogoMark />
       <span className="leading-none">
-        <span className="block font-display text-lg font-bold tracking-tight text-ink">
-          {brand.org}
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">
+          Africa Youth
         </span>
-        <span className="block text-[11px] font-medium uppercase tracking-wider text-muted">
-          Youth Talent League
+        <span className="block font-display text-lg font-bold tracking-tight text-ink">
+          Talent League
         </span>
       </span>
     </Link>

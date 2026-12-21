@@ -23,7 +23,7 @@ export default function HomePage() {
       <section className="border-b border-line bg-[radial-gradient(ellipse_at_top_right,var(--accent-soft),transparent_60%)]">
         <Container className="grid gap-10 py-12 sm:py-20 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div className="space-y-6">
-            <Eyebrow>{brand.org} · Pilot in {brand.pilot.country}</Eyebrow>
+            <Eyebrow>{brand.name} · Pilot in {brand.pilot.country}</Eyebrow>
             <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
               Show what you can do.
               <span className="block text-brand">Grow what you can build.</span>
