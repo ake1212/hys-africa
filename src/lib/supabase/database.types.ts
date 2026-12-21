@@ -55,6 +55,25 @@ export type Database = {
           },
         ]
       }
+      challenge_judges: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          challenge_id: string
+          judge_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_judges_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenge_criteria: {
         Row: {
           challenge_id: string
@@ -133,6 +152,37 @@ export type Database = {
           },
         ]
       }
+      challenge_results: {
+        Row: {
+          challenge_id: string
+          criteria: Json
+          entrant_name: string
+          is_team: boolean
+          judges: number
+          member_ids: string[]
+          place: number
+          submission_id: string
+          total: number
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_results_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_results_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenges: {
         Row: {
           advance_quota: number | null
@@ -159,6 +209,7 @@ export type Database = {
           registration_opens_at: string | null
           resources: string
           results_at: string | null
+          results_released_at: string | null
           rewards: string
           safety: string
           season_id: string | null
@@ -304,6 +355,68 @@ export type Database = {
           region?: string
         }
         Relationships: []
+      }
+      judge_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          challenge_id: string
+          conflict_reason: string | null
+          feedback: string
+          flag: string | null
+          flag_note: string
+          id: string
+          judge_id: string
+          no_conflict_at: string | null
+          scored_at: string | null
+          status: Database["public"]["Enums"]["assignment_status"]
+          submission_id: string
+          updated_at: string
+          version: number
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "judge_assignments_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_assignments_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      judge_scores: {
+        Row: {
+          assignment_id: string
+          criterion_id: number
+          points: number
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "judge_scores_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "judge_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "judge_scores_criterion_id_fkey"
+            columns: ["criterion_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_criteria"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       organisation_join_codes: {
         Row: {
@@ -639,6 +752,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_challenge_judge: { Args: { p_challenge: string; p_judge: string }; Returns: undefined }
       add_submission_file: {
         Args: { p_name: string; p_path: string; p_submission: string }
         Returns: string
@@ -687,6 +801,22 @@ export type Database = {
         Args: { p_suspended: boolean; p_user: string }
         Returns: undefined
       }
+      assign_judges: { Args: { p_challenge: string; p_per_entry: number }; Returns: number }
+      assignment_context: {
+        Args: { p_assignment: string }
+        Returns: {
+          challenge_id: string
+          challenge_slug: string
+          challenge_title: string
+          entrant_name: string
+          is_team: boolean
+          members: string | null
+          organisations: string | null
+          results_released: boolean
+          submission_id: string
+          version: number
+        }[]
+      }
       can_manage_challenge: { Args: { p_challenge: string }; Returns: boolean }
       cancel_challenge: {
         Args: { p_challenge: string; p_reason: string }
@@ -714,9 +844,34 @@ export type Database = {
           teams: number
         }[]
       }
+      challenge_leaderboard: {
+        Args: { p_challenge: string }
+        Returns: {
+          entrant_name: string
+          is_me: boolean
+          is_team: boolean
+          organisation_name: string | null
+          place: number
+          total: number
+        }[]
+      }
       challenge_publish_checklist: {
         Args: { p_challenge: string }
         Returns: string[]
+      }
+      challenge_ranking: {
+        Args: { p_challenge: string }
+        Returns: {
+          criteria: Json
+          entrant_name: string
+          is_team: boolean
+          judges: number
+          place: number
+          spread: number | null
+          submission_id: string
+          tied: boolean
+          total: number
+        }[]
       }
       challenge_submissions: {
         Args: { p_challenge: string }
@@ -740,6 +895,7 @@ export type Database = {
         Args: { p_challenge: string; p_name: string }
         Returns: string
       }
+      declare_conflict: { Args: { p_assignment: string; p_conflict: boolean; p_reason: string }; Returns: undefined }
       has_staff_role: {
         Args: { p_role: Database["public"]["Enums"]["staff_role"] }
         Returns: boolean
@@ -748,14 +904,69 @@ export type Database = {
       is_org_organiser: { Args: { p_org: string }; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: string }
       join_team: { Args: { p_code: string }; Returns: string }
+      judges_file: { Args: { p_file: string }; Returns: boolean }
+      judges_version: { Args: { p_submission: string; p_version: number }; Returns: boolean }
+      judging_overview: {
+        Args: { p_challenge: string }
+        Returns: {
+          assignment_id: string
+          conflict_reason: string | null
+          entrant_name: string
+          feedback: string
+          flag: string | null
+          flag_note: string
+          judge_id: string
+          judge_name: string
+          no_conflict: boolean
+          scored_at: string | null
+          status: Database["public"]["Enums"]["assignment_status"]
+          submission_id: string
+          total: number | null
+        }[]
+      }
       leave_organisation: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
       leave_team: { Args: { p_team: string }; Returns: string }
+      list_judges: {
+        Args: Record<PropertyKey, never>
+        Returns: { full_name: string; organises: string | null; user_id: string }[]
+      }
       make_team_captain: {
         Args: { p_team: string; p_user: string }
         Returns: undefined
+      }
+      my_assignments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          assignment_id: string
+          challenge_id: string
+          challenge_slug: string
+          challenge_title: string
+          entrant_name: string
+          is_team: boolean
+          no_conflict: boolean
+          results_at: string | null
+          results_released: boolean
+          scored_at: string | null
+          status: Database["public"]["Enums"]["assignment_status"]
+          submission_title: string
+          total: number | null
+          track_slug: string
+        }[]
+      }
+      my_result: {
+        Args: { p_challenge: string }
+        Returns: {
+          criteria: Json
+          entrant_name: string
+          entries: number
+          feedback: Json
+          judges: number
+          place: number
+          total: number
+        }[]
       }
       my_teams: {
         Args: Record<PropertyKey, never>
@@ -776,6 +987,19 @@ export type Database = {
         }[]
       }
       new_team_code: { Args: { p_team: string }; Returns: string }
+      organisation_leaderboard: {
+        Args: { p_season: string }
+        Returns: {
+          average: number
+          best: number
+          entries: number
+          is_mine: boolean
+          members: number
+          organisation_id: string
+          organisation_name: string
+          place: number
+        }[]
+      }
       organises_member: { Args: { p_user: string }; Returns: boolean }
       publish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       regenerate_join_code: { Args: { p_org: string }; Returns: string }
@@ -783,6 +1007,9 @@ export type Database = {
         Args: { p_challenge: string }
         Returns: undefined
       }
+      release_results: { Args: { p_challenge: string }; Returns: number }
+      remove_assignment: { Args: { p_assignment: string }; Returns: undefined }
+      remove_challenge_judge: { Args: { p_challenge: string; p_judge: string }; Returns: undefined }
       remove_submission_file: { Args: { p_file: string }; Returns: boolean }
       remove_team_member: {
         Args: { p_team: string; p_user: string }
@@ -790,6 +1017,17 @@ export type Database = {
       }
       rename_team: {
         Args: { p_name: string; p_team: string }
+        Returns: undefined
+      }
+      save_scores: {
+        Args: {
+          p_assignment: string
+          p_feedback: string
+          p_flag: string
+          p_flag_note: string
+          p_scores: Json
+          p_submit: boolean
+        }
         Returns: undefined
       }
       save_submission: {
@@ -816,6 +1054,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      track_leaderboard: {
+        Args: { p_season: string; p_track: string }
+        Returns: {
+          best: number
+          challenges: number
+          full_name: string
+          is_me: boolean
+          organisation_name: string | null
+          place: number
+          points: number
+        }[]
+      }
       unpublish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       withdraw_from_challenge: {
         Args: { p_challenge: string }
@@ -824,6 +1074,7 @@ export type Database = {
     }
     Enums: {
       account_type: "participant" | "staff"
+      assignment_status: "assigned" | "conflict" | "scored"
       challenge_stage:
         | "discovery"
         | "qualifier"
@@ -972,6 +1223,7 @@ export const Constants = {
   public: {
     Enums: {
       account_type: ["participant", "staff"],
+      assignment_status: ["assigned", "conflict", "scored"],
       challenge_stage: [
         "discovery",
         "qualifier",

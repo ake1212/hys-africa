@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { tracks } from "@/config/brand";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
-import { ComingSoon } from "@/components/coming-soon";
 import { ChallengeCard, challengeSummaryColumns, type ChallengeSummary } from "@/components/challenge-card";
 import { challengePhase } from "@/lib/challenges";
 import { createClient } from "@/lib/supabase/server";
@@ -50,9 +49,11 @@ function StaffHome({ viewer }: { viewer: Viewer }) {
             </Card>
           ))}
           {viewer.isJudge && (
-            <ComingSoon phase={4} title="Judging">
-              Submissions assigned to you will appear here for scoring.
-            </ComingSoon>
+            <Card className="space-y-2">
+              <p className="font-display text-lg font-bold">Judging</p>
+              <p className="text-sm text-muted">Score the entries assigned to you and leave feedback.</p>
+              <ButtonLink href="/judging" variant="secondary">Open judging</ButtonLink>
+            </Card>
           )}
         </div>
       )}
@@ -182,7 +183,10 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-lg font-bold">Your tracks</h2>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display text-lg font-bold">Your tracks</h2>
+          <Link href="/leaderboards" className="text-sm font-semibold text-brand">Leaderboards →</Link>
+        </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {myTracks.map((t) => (
             <Link key={t.slug} href={`/challenges?track=${t.slug}`} className="block">

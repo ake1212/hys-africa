@@ -22,9 +22,9 @@ export const entryModeLabels: Record<EntryMode, string> = {
 };
 
 export const DEFAULT_TIE_BREAK =
-  "If two entries have the same total, the higher score in Practical execution wins. " +
-  "If still tied, the higher score in Understanding of the problem, then Feasibility. " +
-  "If still tied, the judges decide together.";
+  "If two entries have the same total, the higher average in the first judging criterion wins " +
+  "(Practical execution in the standard rubric), then the second, and so on. " +
+  "If still tied, they share the place.";
 
 export function trackOf(slug: string) {
   return tracks.find((t) => t.slug === slug) ?? tracks[0];
@@ -40,9 +40,10 @@ type Timeline = {
   registration_closes_at: string | null;
   submission_deadline: string | null;
   results_at: string | null;
+  results_released_at?: string | null;
 };
 
-export type Phase = "draft" | "cancelled" | "upcoming" | "open" | "in_progress" | "closed";
+export type Phase = "draft" | "cancelled" | "upcoming" | "open" | "in_progress" | "closed" | "results";
 
 // Where a challenge is in its timeline. `now` must come from request time.
 export function challengePhase(c: Timeline, now: number): Phase {
@@ -52,7 +53,7 @@ export function challengePhase(c: Timeline, now: number): Phase {
   if (!(now >= t(c.registration_opens_at))) return "upcoming";
   if (now < t(c.registration_closes_at)) return "open";
   if (now < t(c.submission_deadline)) return "in_progress";
-  return "closed";
+  return c.results_released_at ? "results" : "closed";
 }
 
 const shortFmt = new Intl.DateTimeFormat("en-KE", {
@@ -106,7 +107,9 @@ export function phaseLabel(c: Timeline, now: number) {
     case "in_progress":
       return `Registration closed · work due ${fmtShort(c.submission_deadline)}`;
     case "closed":
-      return "Closed";
+      return "Closed · judging";
+    case "results":
+      return "Results out";
   }
 }
 
@@ -117,6 +120,7 @@ export const phaseTone: Record<Phase, string> = {
   open: "bg-brand-soft text-brand-strong",
   in_progress: "bg-surface text-muted border border-line",
   closed: "bg-surface text-muted border border-line",
+  results: "bg-accent-soft text-ink",
 };
 
 // Kenya keeps East Africa Time (UTC+3) all year, so a fixed offset is exact.
@@ -136,3 +140,12 @@ export function fromLocalInput(value: string): string | null | undefined {
   const d = new Date(`${value}:00${NAIROBI_OFFSET}`);
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
+
+// 1 -> "1st", 22 -> "22nd", 13 -> "13th".
+export function ordinal(n: number) {
+  const tens = n % 100;
+  const s = tens >= 11 && tens <= 13 ? "th" : (({ 1: "st", 2: "nd", 3: "rd" }) as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${s}`;
+}
+
+export const medal = (place: number) => (({ 1: "🥇", 2: "🥈", 3: "🥉" }) as Record<number, string>)[place] ?? String(place);

@@ -11,7 +11,7 @@ import { CreateTeamForm, JoinTeamForm } from "@/components/team-forms";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
 import type { TrackSlug } from "@/config/brand";
 import { requireViewer, type Viewer } from "@/lib/auth";
-import { challengePhase, entryModeLabels, fmtLong, stageLabels, trackOf } from "@/lib/challenges";
+import { challengePhase, entryModeLabels, fmtLong, medal, ordinal, stageLabels, trackOf } from "@/lib/challenges";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
 import { ageOn } from "@/lib/validation";
@@ -109,6 +109,9 @@ function EntryPanel({
           <p className="mt-1">
             <SubmissionStatus sub={sub} open={canSubmitNow} />
           </p>
+          {phase === "closed" && sub?.version ? (
+            <p className="mt-1">Judges are scoring the entries. Results expected {fmtLong(c.results_at)}.</p>
+          ) : null}
         </Notice>
         {canSubmitNow || sub?.version ? (
           <ButtonLink href={`/challenges/${c.slug}/submit`}>
@@ -164,6 +167,62 @@ function EntryPanel({
   );
 }
 
+type BoardRow = { place: number; entrant_name: string; is_team: boolean; organisation_name: string | null; total: number; is_me: boolean };
+
+// Released results: the top of the table, plus the viewer's own row.
+function ResultsCard({ slug, board }: { slug: string; board: BoardRow[] }) {
+  const mine = board.find((r) => r.is_me);
+  const top = board.slice(0, 10);
+  const shown = mine && !top.includes(mine) ? [...top, mine] : top;
+  return (
+    <Card className="space-y-3">
+      <div id="results" className="flex scroll-mt-20 flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Results</h2>
+        <span className="text-xs text-muted">
+          {board.length} entr{board.length === 1 ? "y" : "ies"} · points out of 100
+        </span>
+      </div>
+      {mine ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-3">
+          <p className="text-sm text-brand-strong">
+            <strong>You placed {ordinal(mine.place)}</strong> with {Number(mine.total).toFixed(1)} points.
+          </p>
+          <ButtonLink href={`/challenges/${slug}/result`}>Scores and feedback</ButtonLink>
+        </div>
+      ) : null}
+      <ol className="divide-y divide-line text-sm">
+        {shown.map((r, i) => (
+          <li
+            key={`${r.place}-${r.entrant_name}-${i}`}
+            className={`flex items-center justify-between gap-3 py-2 ${r.is_me ? "font-semibold text-brand-strong" : ""} ${i === top.length ? "border-t-2 border-dashed" : ""}`}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="w-8 shrink-0 text-center font-display text-lg font-bold">{medal(r.place)}</span>
+              <span className="min-w-0">
+                <span className="block truncate">
+                  {r.entrant_name}
+                  {r.is_team ? <span className="font-normal text-muted"> (team)</span> : null}
+                  {r.is_me ? " · you" : ""}
+                </span>
+                {r.organisation_name ? (
+                  <span className="block truncate text-xs font-normal text-muted">{r.organisation_name}</span>
+                ) : null}
+              </span>
+            </span>
+            <span className="shrink-0 font-display font-bold">{Number(r.total).toFixed(1)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-muted">
+        Each score is the average of the judges&apos; scores. Equal scores follow the tie-break rule below.{" "}
+        <Link href="/leaderboards" className="font-semibold text-brand">
+          Season leaderboards
+        </Link>
+      </p>
+    </Card>
+  );
+}
+
 export default async function ChallengePage({ params }: PageProps<"/challenges/[slug]">) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{3,64}$/.test(slug)) notFound();
@@ -178,12 +237,14 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   if (!data) notFound();
   const c = data as Challenge;
 
-  const [criteriaRes, entryRes, countRes, teamsRes] = await Promise.all([
+  const [criteriaRes, entryRes, countRes, teamsRes, boardRes] = await Promise.all([
     supabase.from("challenge_criteria").select("name, description, max_points").eq("challenge_id", c.id).order("position"),
     supabase.from("challenge_entries").select("status, team_id").eq("challenge_id", c.id).eq("user_id", viewer.id).maybeSingle(),
     supabase.rpc("challenge_entry_counts", { p_challenges: [c.id] }),
     c.entry_mode === "team" && !viewer.isStaff ? supabase.rpc("my_teams") : Promise.resolve({ data: [] }),
+    c.results_released_at ? supabase.rpc("challenge_leaderboard", { p_challenge: c.id }) : Promise.resolve({ data: [] }),
   ]);
+  const board = boardRes.data ?? [];
   const criteria = criteriaRes.data ?? [];
   const registered = entryRes.data?.status === "registered";
   const people = countRes.data?.[0]?.registered ?? 0;
@@ -254,6 +315,8 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
           </div>
         )}
       </Card>
+
+      {c.results_released_at && <ResultsCard slug={c.slug} board={board} />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
         <div className="space-y-6">

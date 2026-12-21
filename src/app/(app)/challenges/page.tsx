@@ -15,7 +15,8 @@ const sections: { phase: Phase; title: string; empty?: string }[] = [
   { phase: "open", title: "Open for registration", empty: "Nothing open right now. Check back soon." },
   { phase: "upcoming", title: "Coming up" },
   { phase: "in_progress", title: "Under way" },
-  { phase: "closed", title: "Finished" },
+  { phase: "closed", title: "Being judged" },
+  { phase: "results", title: "Results" },
 ];
 
 export default async function ChallengesPage({ searchParams }: PageProps<"/challenges">) {
@@ -51,7 +52,7 @@ export default async function ChallengesPage({ searchParams }: PageProps<"/chall
     byPhase.set(p, [...(byPhase.get(p) ?? []), c]);
   }
   // Most recently finished first, and only a handful.
-  byPhase.set("closed", (byPhase.get("closed") ?? []).reverse().slice(0, 10));
+  byPhase.set("results", (byPhase.get("results") ?? []).reverse().slice(0, 10));
 
   const chip = (href: string, active: boolean, children: ReactNode) => (
     <Link
@@ -68,7 +69,10 @@ export default async function ChallengesPage({ searchParams }: PageProps<"/chall
 
   return (
     <>
-      <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Challenges</h1>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Challenges</h1>
+        <Link href="/leaderboards" className="text-sm font-semibold text-brand">Leaderboards →</Link>
+      </div>
 
       <nav aria-label="Filter by track" className="flex gap-2 overflow-x-auto pb-1">
         {chip("/challenges", !track, "All")}

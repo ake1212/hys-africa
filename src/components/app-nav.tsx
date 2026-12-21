@@ -18,6 +18,7 @@ const icons = {
   me: icon(<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>),
   admin: icon(<><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z" /><path d="m9 12 2 2 4-4" /></>),
   organisation: icon(<><path d="M3 21h18M5 21V8l7-4 7 4v13" /><path d="M9 21v-5h6v5M9 11h.01M15 11h.01" /></>),
+  judging: icon(<><path d="m14 4 6 6M12 6l6 6M9 9l6 6" /><path d="m12 12-8 8" /><path d="M4 21h8" /></>),
   studio: icon(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>),
 } as const;
 

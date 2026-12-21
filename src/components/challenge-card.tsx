@@ -27,11 +27,12 @@ export type ChallengeSummary = {
   registration_closes_at: string | null;
   submission_deadline: string | null;
   results_at: string | null;
+  results_released_at: string | null;
   organisations: { name: string } | null;
 };
 
 export const challengeSummaryColumns =
-  "id, slug, title, summary, status, stage, track_slug, entry_mode, registration_opens_at, registration_closes_at, submission_deadline, results_at, organisations(name)";
+  "id, slug, title, summary, status, stage, track_slug, entry_mode, registration_opens_at, registration_closes_at, submission_deadline, results_at, results_released_at, organisations(name)";
 
 export function PhaseChip({ c, now }: { c: ChallengeSummary; now: number }) {
   return (
