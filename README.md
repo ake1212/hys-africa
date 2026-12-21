@@ -7,7 +7,7 @@ The build plan is in `../PLAN.md` (Phases 0–8).
 ## Stack
 
 - Next.js 16 (App Router, Cache Components, `useOffline`), TypeScript, Tailwind CSS 4
-- Supabase (Postgres, Auth, Storage), hosted in Frankfurt (`eu-central-1`)
+- Supabase (Postgres, Auth, Storage): project `hys-africa` (ref `xipoelekysqmokylxkxn`) in the PONTAFRIC organisation, hosted in Frankfurt (`eu-central-1`)
 - Vercel, with functions pinned to `fra1` in `vercel.json`
 - Installable PWA, with an offline fallback page (`public/sw.js`, `public/offline.html`)
 
@@ -28,4 +28,5 @@ The site runs without Supabase settings. In that case the auth session code is s
 - `src/app/(public)`: public website
 - `src/app/(app)`: participant app shell. In Phase 0 it is an open preview; Phase 1 puts it behind sign-in.
 - `src/lib/supabase`: Supabase clients (browser, server, proxy session refresh)
+- `src/app/api/health`: health check that confirms the app can reach Supabase
 - `scripts/make-icons.mjs`: regenerates the PWA icons. Run it again after the logo changes.
