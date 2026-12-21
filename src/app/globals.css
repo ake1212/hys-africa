@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/*
+  HYS Africa placeholder theme.
+  Swap these values for the official brand colours later; every component
+  reads from these tokens.
+*/
+:root {
+  --paper: #faf7f0;        /* warm off-white page */
+  --surface: #ffffff;      /* cards */
+  --ink: #1b1f1d;          /* main text */
+  --muted: #5f645d;        /* secondary text */
+  --line: #e5dfd1;         /* borders */
+  --brand: #0b6e4f;        /* savanna green */
+  --brand-strong: #074d37;
+  --brand-soft: #e3f1ea;
+  --accent: #f2a81d;       /* sunrise amber */
+  --accent-soft: #fdf0d3;
+  --track-agriculture: #5b8c2a;
+  --track-digital: #3f51b5;
+  --track-energy: #d9822b;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-track-agriculture: var(--track-agriculture);
+  --color-track-digital: var(--track-digital);
+  --color-track-energy: var(--track-energy);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-sans);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
