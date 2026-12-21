@@ -11,7 +11,7 @@ import { CreateTeamForm, JoinTeamForm } from "@/components/team-forms";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
 import type { TrackSlug } from "@/config/brand";
 import { requireViewer, type Viewer } from "@/lib/auth";
-import { challengePhase, entryModeLabels, fmtLong, medal, ordinal, stageLabels, trackOf } from "@/lib/challenges";
+import { challengePhase, entryModeLabels, fmtLong, medal, ordinal, stageLabels, stageOrder, trackOf } from "@/lib/challenges";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/database.types";
 import { ageOn } from "@/lib/validation";
@@ -60,6 +60,7 @@ function EntryPanel({
   count,
   team,
   sub,
+  qualified,
 }: {
   c: Challenge;
   viewer: Viewer;
@@ -68,6 +69,7 @@ function EntryPanel({
   count: number;
   team: MyTeam | null;
   sub: MySubmission;
+  qualified: boolean;
 }) {
   const phase = challengePhase(c, now);
   const full = c.max_entries != null && count >= c.max_entries;
@@ -138,6 +140,15 @@ function EntryPanel({
     return <Notice tone="bad">This challenge is for ages {c.min_age} to {c.max_age}.</Notice>;
   if (c.organisation_id && viewer.membership?.organisationId !== c.organisation_id)
     return <Notice tone="bad">This qualifier is only for members of {c.organisations?.name ?? "its organisation"}.</Notice>;
+  if (c.requires_advancement && !qualified)
+    return (
+      <Notice tone="bad">
+        This challenge is for people who advanced from an earlier stage of this track this season.{" "}
+        <Link href={`/challenges?track=${c.track_slug}`} className="font-semibold underline">
+          Find an earlier-stage challenge
+        </Link>
+      </Notice>
+    );
   if (c.entry_mode === "team") {
     return (
       <div className="space-y-4">
@@ -170,7 +181,18 @@ function EntryPanel({
 type BoardRow = { place: number; entrant_name: string; is_team: boolean; organisation_name: string | null; total: number; is_me: boolean };
 
 // Released results: the top of the table, plus the viewer's own row.
-function ResultsCard({ slug, board }: { slug: string; board: BoardRow[] }) {
+function ResultsCard({
+  slug,
+  board,
+  advanced,
+  finalStage,
+}: {
+  slug: string;
+  board: BoardRow[];
+  advanced: Set<string> | null;
+  finalStage: boolean;
+}) {
+  const goesThrough = (r: BoardRow) => !!advanced?.has(`${r.place}|${r.entrant_name}`);
   const mine = board.find((r) => r.is_me);
   const top = board.slice(0, 10);
   const shown = mine && !top.includes(mine) ? [...top, mine] : top;
@@ -203,6 +225,11 @@ function ResultsCard({ slug, board }: { slug: string; board: BoardRow[] }) {
                   {r.entrant_name}
                   {r.is_team ? <span className="font-normal text-muted"> (team)</span> : null}
                   {r.is_me ? " · you" : ""}
+                  {goesThrough(r) ? (
+                    <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-strong">
+                      {finalStage ? "Winner" : "Advances"}
+                    </span>
+                  ) : null}
                 </span>
                 {r.organisation_name ? (
                   <span className="block truncate text-xs font-normal text-muted">{r.organisation_name}</span>
@@ -214,11 +241,61 @@ function ResultsCard({ slug, board }: { slug: string; board: BoardRow[] }) {
         ))}
       </ol>
       <p className="text-xs text-muted">
-        Each score is the average of the judges&apos; scores. Equal scores follow the tie-break rule below.{" "}
+        Each score is the average of the judges&apos; scores. Equal scores follow the tie-break rule below.
+        {advanced ? "" : " The advancement list is published after the appeal window."}{" "}
         <Link href="/leaderboards" className="font-semibold text-brand">
           Season leaderboards
         </Link>
       </p>
+    </Card>
+  );
+}
+
+type PcRow = { place: number; entrant_name: string; is_team: boolean; votes: number; is_me: boolean };
+
+// People's Choice: a separate vote by participants that doesn't affect scores.
+function PeoplesChoiceCard({ c, now, results }: { c: Challenge; now: number; results: PcRow[] }) {
+  const deadline = c.submission_deadline ? new Date(c.submission_deadline).getTime() : Infinity;
+  const open = now >= deadline && !c.results_released_at;
+  return (
+    <Card className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">People&apos;s Choice</h2>
+        <span className="text-xs text-muted">A separate award: it doesn&apos;t change scores or advancement</span>
+      </div>
+      {c.results_released_at ? (
+        results.length ? (
+          <ol className="divide-y divide-line text-sm">
+            {results.map((r, i) => (
+              <li key={`${r.place}-${i}`} className={`flex items-center justify-between gap-3 py-2 ${r.is_me ? "font-semibold text-brand-strong" : ""}`}>
+                <span className="flex items-center gap-3">
+                  <span className="w-8 text-center font-display text-lg font-bold">{medal(r.place)}</span>
+                  <span>
+                    {r.entrant_name}
+                    {r.is_team ? <span className="font-normal text-muted"> (team)</span> : null}
+                    {r.is_me ? " · you" : ""}
+                  </span>
+                </span>
+                <span className="text-xs text-muted">
+                  {r.votes} vote{r.votes === 1 ? "" : "s"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted">Nobody voted.</p>
+        )
+      ) : open ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">Voting is open until results are released. One vote each; you can change it.</p>
+          <ButtonLink href={`/challenges/${c.slug}/vote`}>See entries and vote</ButtonLink>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">
+          After the deadline ({fmtLong(c.submission_deadline)}), submitted entries are shown to other participants so
+          they can vote for their favourite. By submitting, you agree your entry is shown for the vote.
+        </p>
+      )}
     </Card>
   );
 }
@@ -237,14 +314,24 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   if (!data) notFound();
   const c = data as Challenge;
 
-  const [criteriaRes, entryRes, countRes, teamsRes, boardRes] = await Promise.all([
+  const [criteriaRes, entryRes, countRes, teamsRes, boardRes, advRes, listRes, pcRes] = await Promise.all([
     supabase.from("challenge_criteria").select("name, description, max_points").eq("challenge_id", c.id).order("position"),
     supabase.from("challenge_entries").select("status, team_id").eq("challenge_id", c.id).eq("user_id", viewer.id).maybeSingle(),
     supabase.rpc("challenge_entry_counts", { p_challenges: [c.id] }),
     c.entry_mode === "team" && !viewer.isStaff ? supabase.rpc("my_teams") : Promise.resolve({ data: [] }),
     c.results_released_at ? supabase.rpc("challenge_leaderboard", { p_challenge: c.id }) : Promise.resolve({ data: [] }),
+    c.requires_advancement && !viewer.isStaff ? supabase.rpc("my_advancements") : Promise.resolve({ data: [] }),
+    c.advancement_published_at ? supabase.rpc("advancement_list", { p_challenge: c.id }) : Promise.resolve({ data: [] }),
+    c.peoples_choice && c.results_released_at
+      ? supabase.rpc("peoples_choice_results", { p_challenge: c.id })
+      : Promise.resolve({ data: [] }),
   ]);
   const board = boardRes.data ?? [];
+  const qualified = (advRes.data ?? []).some(
+    (a) => a.track_slug === c.track_slug && a.season_id === c.season_id && stageOrder[a.stage] < stageOrder[c.stage],
+  );
+  const advancedKeys = new Set((listRes.data ?? []).map((l) => `${l.place}|${l.entrant_name}`));
+  const pcResults = pcRes.data ?? [];
   const criteria = criteriaRes.data ?? [];
   const registered = entryRes.data?.status === "registered";
   const people = countRes.data?.[0]?.registered ?? 0;
@@ -266,7 +353,10 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
     ["Track", track.name],
     ["Stage", stageLabels[c.stage]],
     ["Entry", c.entry_mode === "team" ? `Team of ${c.team_min}–${c.team_max}` : entryModeLabels[c.entry_mode]],
-    ["Who can enter", c.organisation_id ? `Members of ${c.organisations?.name ?? "the organisation"}` : "Everyone in the pilot"],
+    [
+      "Who can enter",
+      `${c.organisation_id ? `Members of ${c.organisations?.name ?? "the organisation"}` : "Everyone in the pilot"}${c.requires_advancement ? ", who advanced from an earlier stage" : ""}`,
+    ],
     ["Ages", `${c.min_age}–${c.max_age}`],
     c.entry_mode === "team"
       ? ["Teams", `${c.max_entries ? `${teamCount} of ${c.max_entries}` : teamCount} (${people} people)`]
@@ -274,6 +364,7 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
   ];
   if (c.seasons?.name) facts.push(["Season", c.seasons.name]);
   if (c.time_limit) facts.push(["Time limit", c.time_limit]);
+  if (c.appeal_days) facts.push(["Appeals", `Up to ${c.appeal_days} day${c.appeal_days === 1 ? "" : "s"} after results`]);
 
   const timeline: [string, string | null][] = [
     ["Registration opens", c.registration_opens_at],
@@ -293,7 +384,10 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
       </div>
 
       <Card className="space-y-3">
-        <EntryPanel c={c} viewer={viewer} now={now} registered={registered} count={count} team={team} sub={sub} />
+        <EntryPanel c={c} viewer={viewer} now={now} registered={registered} count={count} team={team} sub={sub} qualified={qualified} />
+        {c.requires_advancement && qualified && !registered && !viewer.isStaff && challengePhase(c, now) === "open" ? (
+          <p className="text-xs text-brand-strong">✓ You advanced from an earlier stage, so you can enter.</p>
+        ) : null}
         {canManage && (
           <ButtonLink href={`/studio/${c.id}`} variant="secondary">Edit in studio</ButtonLink>
         )}
@@ -316,7 +410,17 @@ export default async function ChallengePage({ params }: PageProps<"/challenges/[
         )}
       </Card>
 
-      {c.results_released_at && <ResultsCard slug={c.slug} board={board} />}
+      {c.results_released_at && (
+        <ResultsCard
+          slug={c.slug}
+          board={board}
+          advanced={c.advancement_published_at ? advancedKeys : null}
+          finalStage={c.stage === "national"}
+        />
+      )}
+      {c.peoples_choice && c.status === "published" && (
+        <PeoplesChoiceCard c={c} now={now} results={pcResults} />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
         <div className="space-y-6">

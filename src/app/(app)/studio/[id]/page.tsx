@@ -83,7 +83,12 @@ export default async function StudioChallengePage({ params }: PageProps<"/studio
           </Link>
           {c.status !== "draft" && (
             <Link href={`/studio/${c.id}/judging`} className="text-brand">
-              {c.results_released_at ? "Results →" : "Judging →"}
+              {c.results_released_at ? "Judging and results →" : "Judging →"}
+            </Link>
+          )}
+          {c.results_released_at && (
+            <Link href={`/studio/${c.id}/results`} className="text-brand">
+              Appeals and advancement →
             </Link>
           )}
         </div>

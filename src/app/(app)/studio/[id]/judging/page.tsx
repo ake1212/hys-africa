@@ -279,7 +279,10 @@ export default async function StudioJudgingPage({ params }: PageProps<"/studio/[
         <Card className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-lg font-bold">Final results</h2>
-            <Link href={`/challenges/${c.slug}#results`} className="text-sm font-semibold text-brand">Public view →</Link>
+            <span className="flex gap-4 text-sm font-semibold">
+              <Link href={`/studio/${id}/results`} className="text-brand">Appeals and advancement →</Link>
+              <Link href={`/challenges/${c.slug}#results`} className="text-brand">Public view →</Link>
+            </span>
           </div>
           <ol className="divide-y divide-line text-sm">
             {results.map((r) => (

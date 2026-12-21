@@ -185,6 +185,38 @@ export function ChallengeForm({
           {text("opportunities", "Opportunities after the challenge", { max: 3000, rows: 3, hint: "Internships, incubation, partner introductions…" })}
           {text("tie_break", <>Tie-break rule{required}</>, { max: 1000, rows: 3, hint: "Published with the challenge so everyone knows the rule in advance." })}
         </Section>
+
+        <Section
+          title="Entry rules, appeals & People's Choice"
+          hint={locked ? "Locked because people have registered: they entered under these rules." : "Entrants agree to these when they register, so they lock after the first registration."}
+        >
+          <fieldset disabled={locked} className="space-y-4">
+            {!locked && <input type="hidden" name="rules_present" value="1" />}
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="requires_advancement" defaultChecked={c.requires_advancement} className="mt-1 h-5 w-5 accent-[var(--brand)]" />
+              <span>
+                <span className="font-semibold">Only for people who advanced</span>
+                <span className="block text-xs text-muted">
+                  Entrants must be on a published advancement list from an earlier stage of this track, in the same
+                  season. In team challenges, every member must have advanced.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="peoples_choice" defaultChecked={c.peoples_choice} className="mt-1 h-5 w-5 accent-[var(--brand)]" />
+              <span>
+                <span className="font-semibold">People&apos;s Choice vote</span>
+                <span className="block text-xs text-muted">
+                  After the deadline, submitted entries are shown to other participants, who each get one vote until
+                  results are released. It&apos;s a separate award and doesn&apos;t affect scores or advancement.
+                </span>
+              </span>
+            </label>
+            <Field label="Appeal window (days)" htmlFor="appeal_days" error={e.appeal_days} hint="Days after results are released when entrants can appeal. 0 means no appeals.">
+              <Input id="appeal_days" name="appeal_days" type="number" min={0} max={30} defaultValue={c.appeal_days} invalid={!!e.appeal_days} className="max-w-40" />
+            </Field>
+          </fieldset>
+        </Section>
       </fieldset>
 
       {!readOnly && (

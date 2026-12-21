@@ -11,7 +11,7 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
-  const [participants, staff, onboarded, orgs, members, recent, published, registrations] = await Promise.all([
+  const [participants, staff, onboarded, orgs, members, recent, published, registrations, appealsRes, pendingRes] = await Promise.all([
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "staff")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant").not("onboarded_at", "is", null)),
@@ -20,7 +20,18 @@ export default async function AdminPage() {
     supabase.from("audit_log").select("id, action, created_at").order("created_at", { ascending: false }).limit(8),
     count(supabase.from("challenges").select("*", { count: "exact", head: true }).eq("status", "published")),
     count(supabase.from("challenge_entries").select("*", { count: "exact", head: true }).eq("status", "registered")),
+    supabase.rpc("open_appeals"),
+    supabase
+      .from("challenges")
+      .select("id, title, results_released_at")
+      .eq("status", "published")
+      .not("results_released_at", "is", null)
+      .not("advance_quota", "is", null)
+      .is("advancement_published_at", null)
+      .order("results_released_at"),
   ]);
+  const appeals = appealsRes.data ?? [];
+  const pending = pendingRes.data ?? [];
 
   const stats = [
     { label: "Participants", value: participants },
@@ -63,6 +74,35 @@ export default async function AdminPage() {
           </Card>
         </Link>
       </div>
+      {(appeals.length > 0 || pending.length > 0) && (
+        <Card className="space-y-3">
+          <h2 className="font-display text-lg font-bold">Waiting for you</h2>
+          <ul className="divide-y divide-line text-sm">
+            {appeals.map((a) => (
+              <li key={a.appeal_id}>
+                <Link href={`/studio/${a.challenge_id}/results`} className="flex justify-between gap-3 py-2 hover:text-brand">
+                  <span>
+                    <span className="font-medium">Appeal from {a.entrant_name}</span>
+                    <span className="block text-xs text-muted">{a.challenge_title}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">Decide →</span>
+                </Link>
+              </li>
+            ))}
+            {pending.map((c) => (
+              <li key={c.id}>
+                <Link href={`/studio/${c.id}/results`} className="flex justify-between gap-3 py-2 hover:text-brand">
+                  <span>
+                    <span className="font-medium">Advancement list to publish</span>
+                    <span className="block text-xs text-muted">{c.title}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">Review →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-bold">Recent activity</h2>
         {recent.data?.length ? (

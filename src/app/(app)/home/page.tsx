@@ -4,7 +4,7 @@ import Link from "next/link";
 import { tracks } from "@/config/brand";
 import { ButtonLink, Card, TrackBar } from "@/components/ui";
 import { ChallengeCard, challengeSummaryColumns, type ChallengeSummary } from "@/components/challenge-card";
-import { challengePhase } from "@/lib/challenges";
+import { challengePhase, ordinal } from "@/lib/challenges";
 import { createClient } from "@/lib/supabase/server";
 import { firstName, requireViewer, type Viewer } from "@/lib/auth";
 
@@ -72,7 +72,7 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
     .order("registration_closes_at", { ascending: true })
     .limit(30);
   openQuery = org ? openQuery.or(`organisation_id.is.null,organisation_id.eq.${org}`) : openQuery.is("organisation_id", null);
-  const [{ data: openData }, { data: entryData }, { data: subData }] = await Promise.all([
+  const [{ data: openData }, { data: entryData }, { data: subData }, { data: resultData }] = await Promise.all([
     openQuery,
     supabase
       .from("challenge_entries")
@@ -81,7 +81,11 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
       .eq("status", "registered"),
     // Own and team submissions (row-level security limits it to those).
     supabase.from("submissions").select("challenge_id, version"),
+    supabase.rpc("my_results"),
   ]);
+  const results = resultData ?? [];
+  const best = results.length ? Math.max(...results.map((r) => Number(r.total))) : null;
+  const passed = results.filter((r) => r.advanced).length;
   const submitted = new Map((subData ?? []).map((s) => [s.challenge_id, s.version]));
   const now = await requestTime();
   const mineAll = (entryData ?? [])
@@ -107,8 +111,8 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
       <section className="grid grid-cols-3 gap-3">
         {[
           { label: "Challenges entered", value: String(mineAll.length) },
-          { label: "Best score", value: "–" },
-          { label: "Discovery League", value: "Lvl 1" },
+          { label: "Best score", value: best == null ? "–" : best.toFixed(1) },
+          { label: passed === 1 ? "Stage passed" : "Stages passed", value: String(passed) },
         ].map((s) => (
           <Card key={s.label} className="p-4">
             <p className="font-display text-2xl font-bold">{s.value}</p>
@@ -156,6 +160,41 @@ async function ParticipantHome({ viewer }: { viewer: Viewer }) {
                     )
                   }
                 />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {results.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-bold">Recent results</h2>
+          <ul className="space-y-2">
+            {results.slice(0, 3).map((r) => (
+              <li key={r.challenge_id}>
+                <Link href={`/challenges/${r.slug}/result`} className="block">
+                  <Card className="flex items-center justify-between gap-3 p-4 hover:border-brand">
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{r.title}</span>
+                      <span className="block text-xs text-muted">
+                        {ordinal(r.place)} of {r.entries} · {Number(r.total).toFixed(1)} points
+                      </span>
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        r.advanced ? "bg-brand-soft text-brand-strong" : "bg-surface text-muted ring-1 ring-line"
+                      }`}
+                    >
+                      {r.advance_quota == null
+                        ? "Results out"
+                        : !r.advancement_published
+                          ? "List pending"
+                          : r.advanced
+                            ? r.stage === "national" ? "Winner" : "Advanced"
+                            : "Development League"}
+                    </span>
+                  </Card>
+                </Link>
               </li>
             ))}
           </ul>

@@ -170,6 +170,14 @@ export async function saveChallenge(_prev: FormState, formData: FormData): Promi
     if (v === undefined || ((key === "min_age" || key === "max_age") && v === null)) fieldErrors[key] = msg;
     else (patch as Record<string, number | null>)[key] = v;
   }
+  // Checkboxes send nothing when unticked, so the form marks when they are present.
+  if (formData.has("rules_present")) {
+    patch.requires_advancement = formData.has("requires_advancement");
+    patch.peoples_choice = formData.has("peoples_choice");
+    const days = optionalInt(str(formData, "appeal_days"), 0, 30);
+    if (days == null) fieldErrors.appeal_days = "Use 0 to 30 days.";
+    else patch.appeal_days = days;
+  }
   if (patch.min_age != null && patch.max_age != null && patch.max_age < patch.min_age)
     fieldErrors.max_age = "Must be the same as or above the minimum age.";
   if (patch.team_min != null && patch.team_max != null && patch.team_max < patch.team_min)

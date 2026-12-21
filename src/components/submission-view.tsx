@@ -77,15 +77,17 @@ export function SubmissionView({
   body,
   links,
   files,
+  showTitle = true,
 }: {
   title: string;
   body: string;
   links: SubmissionLink[];
   files: SubmissionFile[];
+  showTitle?: boolean;
 }) {
   return (
     <div className="space-y-5">
-      <h2 className="font-display text-xl font-bold">{title || "Untitled"}</h2>
+      {showTitle && <h2 className="font-display text-xl font-bold">{title || "Untitled"}</h2>}
       {body ? <RichText text={body} className="text-sm leading-relaxed" /> : null}
       {files.some((f) => f.kind === "photo") && (
         <section className="space-y-2">

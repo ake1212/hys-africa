@@ -38,7 +38,7 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/c
 
   const { data: c } = await supabase
     .from("challenges")
-    .select("id, slug, title, status, entry_mode, team_min, team_max, submission_deadline, expected_submission")
+    .select("id, slug, title, status, entry_mode, team_min, team_max, submission_deadline, expected_submission, peoples_choice")
     .eq("slug", slug)
     .maybeSingle();
   if (!c) notFound();
@@ -117,6 +117,12 @@ export default async function SubmitPage({ params, searchParams }: PageProps<"/c
         <p className="text-sm text-muted">
           Deadline: {fmtLong(c.submission_deadline)} (Kenya time){left ? ` · ${left}` : ""}
         </p>
+        {c.peoples_choice ? (
+          <p className="text-xs text-muted">
+            This challenge has a People&apos;s Choice vote: after the deadline, your submitted entry is shown to other
+            participants so they can vote.
+          </p>
+        ) : null}
       </div>
 
       {sub.version === 0 ? (

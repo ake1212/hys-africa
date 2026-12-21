@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChallengeCard } from "@/components/challenge-card";
 import { ButtonLink, Card } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
-import { ordinal } from "@/lib/challenges";
+import { appealReasonLabels, fmtLong, ordinal } from "@/lib/challenges";
+import { recommendedChallenges } from "@/lib/recommend";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { requestTime } from "@/lib/time";
+import { AppealForm } from "./appeal-form";
 
 export const metadata: Metadata = { title: "Your result" };
 
@@ -28,16 +32,22 @@ const parseFeedback = (v: Json) =>
 export default async function ResultPage({ params }: PageProps<"/challenges/[slug]/result">) {
   const { slug } = await params;
   if (!/^[a-z0-9-]{3,64}$/.test(slug)) notFound();
-  await requireViewer();
+  const viewer = await requireViewer();
   const supabase = await createClient();
 
   const { data: c } = await supabase
     .from("challenges")
-    .select("id, title, slug, results_released_at, advance_quota, stage")
+    .select("id, title, slug, track_slug, results_released_at, advance_quota, advancement_published_at, appeal_days, stage")
     .eq("slug", slug)
     .maybeSingle();
   if (!c) notFound();
-  const { data } = c.results_released_at ? await supabase.rpc("my_result", { p_challenge: c.id }) : { data: [] };
+  const [{ data }, { data: appealRows }, { data: list }] = c.results_released_at
+    ? await Promise.all([
+        supabase.rpc("my_result", { p_challenge: c.id }),
+        supabase.rpc("my_appeal", { p_challenge: c.id }),
+        c.advancement_published_at ? supabase.rpc("advancement_list", { p_challenge: c.id }) : Promise.resolve({ data: [] }),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }];
   const r = data?.[0];
 
   if (!r)
@@ -55,9 +65,14 @@ export default async function ResultPage({ params }: PageProps<"/challenges/[slu
       </>
     );
 
+  const now = await requestTime();
   const criteria = parseCriteria(r.criteria);
   const feedback = parseFeedback(r.feedback);
-  const advanced = c.advance_quota != null && r.place <= c.advance_quota;
+  const appeal = appealRows?.[0];
+  const published = !!c.advancement_published_at;
+  const advanced = published && (list ?? []).some((l) => l.is_me);
+  const next = published && !advanced ? await recommendedChallenges(supabase, viewer, now, { track: c.track_slug }) : [];
+  const nextStage = c.stage === "national" ? "one of the winners" : "through to the next stage";
 
   return (
     <>
@@ -71,14 +86,39 @@ export default async function ResultPage({ params }: PageProps<"/challenges/[slu
         </p>
         {c.advance_quota != null && (
           <p className="text-sm font-semibold">
-            {advanced
-              ? c.stage === "national"
-                ? "🏆 You're one of the winners!"
-                : "🎉 You advance to the next stage."
-              : "You join the Development League, with recommended next challenges. Keep going!"}
+            {!published
+              ? `The top ${c.advance_quota} go ${c.stage === "national" ? "on to win" : "through"}. The final list is published after the appeal window.`
+              : advanced
+                ? c.stage === "national"
+                  ? "🏆 You're one of the winners!"
+                  : "🎉 You're through to the next stage."
+                : "You're in the Development League: keep building, with the challenges below."}
           </p>
         )}
       </Card>
+
+      {published && !advanced && c.advance_quota != null && (
+        <Card className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-bold">Development League</h2>
+            <p className="text-sm text-muted">
+              You didn&apos;t make it {nextStage} this time, but nobody is knocked out for good. Use the feedback below,
+              take on a new challenge, and your scores keep counting on the leaderboards.
+            </p>
+          </div>
+          {next.length ? (
+            <ul className="space-y-3">
+              {next.map((n) => (
+                <li key={n.id}>
+                  <ChallengeCard c={n} href={`/challenges/${n.slug}`} now={now} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">No challenges are open right now. New ones are published regularly.</p>
+          )}
+        </Card>
+      )}
 
       <Card className="space-y-4">
         <div className="space-y-1">
@@ -122,6 +162,40 @@ export default async function ResultPage({ params }: PageProps<"/challenges/[slu
           <p className="text-sm text-muted">No written feedback.</p>
         )}
       </Card>
+
+      {appeal && (appeal.appeal_id || appeal.can_appeal) ? (
+        <Card className="space-y-3">
+          <h2 className="font-display text-lg font-bold">Appeal</h2>
+          {appeal.appeal_id ? (
+            <div className="space-y-2 text-sm">
+              <p>
+                <span className="font-semibold">
+                  {appeal.status === "open" ? "Under review" : appeal.status === "upheld" ? "Upheld" : "Not upheld"}
+                </span>{" "}
+                <span className="text-muted">· sent {fmtLong(appeal.created_at)}</span>
+              </p>
+              <p className="text-xs text-muted">{appealReasonLabels[appeal.reason]}</p>
+              <p className="whitespace-pre-line rounded-xl bg-paper p-3 ring-1 ring-line">{appeal.details}</p>
+              {appeal.status !== "open" ? (
+                <div className="rounded-xl bg-brand-soft p-3">
+                  <p className="text-xs font-semibold text-brand-strong">Reply from the league, {fmtLong(appeal.decided_at)}</p>
+                  <p className="whitespace-pre-line">{appeal.response}</p>
+                </div>
+              ) : (
+                <p className="text-muted">A league admin will reply here. The advancement list waits until it&apos;s decided.</p>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-muted">
+                If you think something went wrong with judging, you can appeal until {fmtLong(appeal.window_ends)}. Your
+                team gets one appeal, and a league admin reviews it.
+              </p>
+              <AppealForm challengeId={c.id} />
+            </>
+          )}
+        </Card>
+      ) : null}
 
       <div className="flex flex-wrap gap-3">
         <ButtonLink href="/challenges">Find your next challenge</ButtonLink>

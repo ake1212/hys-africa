@@ -13,6 +13,9 @@ export const stageLabels: Record<Stage, string> = {
   continental: "Continental",
 };
 
+// League order, earliest first.
+export const stageOrder: Record<Stage, number> = { discovery: 0, qualifier: 1, regional: 2, national: 3, continental: 4 };
+
 // Stages that can be chosen when building a challenge. Continental stays hidden.
 export const buildableStages: Stage[] = ["discovery", "qualifier", "regional", "national"];
 
@@ -149,3 +152,10 @@ export function ordinal(n: number) {
 }
 
 export const medal = (place: number) => (({ 1: "🥇", 2: "🥈", 3: "🥉" }) as Record<number, string>)[place] ?? String(place);
+
+export const appealReasonLabels: Record<Enums<"appeal_reason">, string> = {
+  scoring: "The scores or feedback don't match my work",
+  conflict: "A judge had a conflict of interest",
+  process: "The rules or process weren't followed",
+  other: "Something else",
+};

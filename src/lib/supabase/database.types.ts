@@ -17,6 +17,91 @@ export type Database = {
   }
   public: {
     Tables: {
+      advancement: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          challenge_id: string
+          entrant_name: string
+          member_ids: string[]
+          note: string
+          place: number | null
+          source: Database["public"]["Enums"]["advancement_source"]
+          submission_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "advancement_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "advancement_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "advancement_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      appeals: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          details: string
+          filed_by: string | null
+          id: string
+          reason: Database["public"]["Enums"]["appeal_reason"]
+          response: string
+          status: Database["public"]["Enums"]["appeal_status"]
+          submission_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "appeals_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeals_filed_by_fkey"
+            columns: ["filed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appeals_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: true
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -186,6 +271,8 @@ export type Database = {
       challenges: {
         Row: {
           advance_quota: number | null
+          advancement_published_at: string | null
+          appeal_days: number
           background: string
           cancel_reason: string | null
           cancelled_at: string | null
@@ -203,10 +290,12 @@ export type Database = {
           min_age: number
           opportunities: string
           organisation_id: string | null
+          peoples_choice: boolean
           problem: string
           published_at: string | null
           registration_closes_at: string | null
           registration_opens_at: string | null
+          requires_advancement: boolean
           resources: string
           results_at: string | null
           results_released_at: string | null
@@ -228,6 +317,7 @@ export type Database = {
         }
         Insert: {
           advance_quota?: number | null
+          appeal_days?: number
           background?: string
           community?: string
           eligibility?: string
@@ -240,9 +330,11 @@ export type Database = {
           min_age?: number
           opportunities?: string
           organisation_id?: string | null
+          peoples_choice?: boolean
           problem?: string
           registration_closes_at?: string | null
           registration_opens_at?: string | null
+          requires_advancement?: boolean
           resources?: string
           results_at?: string | null
           rewards?: string
@@ -260,6 +352,7 @@ export type Database = {
         }
         Update: {
           advance_quota?: number | null
+          appeal_days?: number
           background?: string
           community?: string
           eligibility?: string
@@ -272,9 +365,11 @@ export type Database = {
           min_age?: number
           opportunities?: string
           organisation_id?: string | null
+          peoples_choice?: boolean
           problem?: string
           registration_closes_at?: string | null
           registration_opens_at?: string | null
+          requires_advancement?: boolean
           resources?: string
           results_at?: string | null
           rewards?: string
@@ -511,6 +606,39 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "counties"
             referencedColumns: ["code"]
+          },
+        ]
+      }
+      peoples_choice_votes: {
+        Row: {
+          challenge_id: string
+          submission_id: string
+          voted_at: string
+          voter_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "peoples_choice_votes_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peoples_choice_votes_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peoples_choice_votes_voter_id_fkey"
+            columns: ["voter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -757,6 +885,10 @@ export type Database = {
         Args: { p_name: string; p_path: string; p_submission: string }
         Returns: string
       }
+      add_to_advancement: {
+        Args: { p_challenge: string; p_note: string; p_submission: string }
+        Returns: undefined
+      }
       admin_add_organiser: {
         Args: { p_email: string; p_org: string }
         Returns: string
@@ -801,6 +933,18 @@ export type Database = {
         Args: { p_suspended: boolean; p_user: string }
         Returns: undefined
       }
+      advancement_list: {
+        Args: { p_challenge: string }
+        Returns: {
+          added_at: string
+          entrant_name: string
+          is_me: boolean
+          note: string
+          place: number
+          source: Database["public"]["Enums"]["advancement_source"]
+          submission_id: string
+        }[]
+      }
       assign_judges: { Args: { p_challenge: string; p_per_entry: number }; Returns: number }
       assignment_context: {
         Args: { p_assignment: string }
@@ -821,6 +965,29 @@ export type Database = {
       cancel_challenge: {
         Args: { p_challenge: string; p_reason: string }
         Returns: undefined
+      }
+      cast_vote: {
+        Args: { p_challenge: string; p_submission: string }
+        Returns: undefined
+      }
+      challenge_appeals: {
+        Args: { p_challenge: string }
+        Returns: {
+          appeal_id: string
+          created_at: string
+          decided_at: string
+          decided_by_name: string
+          details: string
+          entrant_name: string
+          filed_by_name: string
+          on_list: boolean
+          place: number
+          reason: Database["public"]["Enums"]["appeal_reason"]
+          response: string
+          status: Database["public"]["Enums"]["appeal_status"]
+          submission_id: string
+          total: number
+        }[]
       }
       challenge_entrants: {
         Args: { p_challenge: string }
@@ -895,12 +1062,21 @@ export type Database = {
         Args: { p_challenge: string; p_name: string }
         Returns: string
       }
+      decide_appeal: {
+        Args: { p_appeal: string; p_response: string; p_upheld: boolean }
+        Returns: undefined
+      }
       declare_conflict: { Args: { p_assignment: string; p_conflict: boolean; p_reason: string }; Returns: undefined }
+      file_appeal: {
+        Args: { p_challenge: string; p_details: string; p_reason: string }
+        Returns: string
+      }
       has_staff_role: {
         Args: { p_role: Database["public"]["Enums"]["staff_role"] }
         Returns: boolean
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_entrant: { Args: { p_submission: string }; Returns: boolean }
       is_org_organiser: { Args: { p_org: string }; Returns: boolean }
       join_organisation: { Args: { p_code: string }; Returns: string }
       join_team: { Args: { p_code: string }; Returns: string }
@@ -937,6 +1113,29 @@ export type Database = {
         Args: { p_team: string; p_user: string }
         Returns: undefined
       }
+      my_advancements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          challenge_id: string
+          season_id: string
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          track_slug: string
+        }[]
+      }
+      my_appeal: {
+        Args: { p_challenge: string }
+        Returns: {
+          appeal_id: string
+          can_appeal: boolean
+          created_at: string
+          decided_at: string
+          details: string
+          reason: Database["public"]["Enums"]["appeal_reason"]
+          response: string
+          status: Database["public"]["Enums"]["appeal_status"]
+          window_ends: string
+        }[]
+      }
       my_assignments: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -968,6 +1167,25 @@ export type Database = {
           total: number
         }[]
       }
+      my_results: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          advance_quota: number
+          advanced: boolean
+          advancement_published: boolean
+          appeal_status: Database["public"]["Enums"]["appeal_status"]
+          challenge_id: string
+          entries: number
+          place: number
+          released_at: string
+          season_id: string
+          slug: string
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          title: string
+          total: number
+          track_slug: string
+        }[]
+      }
       my_teams: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -987,6 +1205,16 @@ export type Database = {
         }[]
       }
       new_team_code: { Args: { p_team: string }; Returns: string }
+      open_appeals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appeal_id: string
+          challenge_id: string
+          challenge_title: string
+          created_at: string
+          entrant_name: string
+        }[]
+      }
       organisation_leaderboard: {
         Args: { p_season: string }
         Returns: {
@@ -1001,6 +1229,36 @@ export type Database = {
         }[]
       }
       organises_member: { Args: { p_user: string }; Returns: boolean }
+      pc_file: { Args: { p_file: string }; Returns: boolean }
+      pc_version: {
+        Args: { p_submission: string; p_version: number }
+        Returns: boolean
+      }
+      peoples_choice_entries: {
+        Args: { p_challenge: string }
+        Returns: {
+          entrant_name: string
+          is_mine: boolean
+          is_team: boolean
+          my_vote: boolean
+          submission_id: string
+          title: string
+          version: number
+          votes: number
+        }[]
+      }
+      peoples_choice_results: {
+        Args: { p_challenge: string }
+        Returns: {
+          entrant_name: string
+          is_me: boolean
+          is_team: boolean
+          place: number
+          votes: number
+        }[]
+      }
+      prepare_advancement: { Args: { p_challenge: string }; Returns: number }
+      publish_advancement: { Args: { p_challenge: string }; Returns: number }
       publish_challenge: { Args: { p_challenge: string }; Returns: undefined }
       regenerate_join_code: { Args: { p_org: string }; Returns: string }
       register_for_challenge: {
@@ -1010,6 +1268,10 @@ export type Database = {
       release_results: { Args: { p_challenge: string }; Returns: number }
       remove_assignment: { Args: { p_assignment: string }; Returns: undefined }
       remove_challenge_judge: { Args: { p_challenge: string; p_judge: string }; Returns: undefined }
+      remove_from_advancement: {
+        Args: { p_challenge: string; p_note: string; p_submission: string }
+        Returns: undefined
+      }
       remove_submission_file: { Args: { p_file: string }; Returns: boolean }
       remove_team_member: {
         Args: { p_team: string; p_user: string }
@@ -1074,6 +1336,9 @@ export type Database = {
     }
     Enums: {
       account_type: "participant" | "staff"
+      advancement_source: "quota" | "tie" | "added"
+      appeal_reason: "scoring" | "conflict" | "process" | "other"
+      appeal_status: "open" | "upheld" | "dismissed"
       assignment_status: "assigned" | "conflict" | "scored"
       challenge_stage:
         | "discovery"
@@ -1222,6 +1487,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      appeal_status: ["open", "upheld", "dismissed"],
+      appeal_reason: ["scoring", "conflict", "process", "other"],
+      advancement_source: ["quota", "tie", "added"],
       account_type: ["participant", "staff"],
       assignment_status: ["assigned", "conflict", "scored"],
       challenge_stage: [
