@@ -549,6 +549,37 @@ export type Database = {
           },
         ]
       }
+      notification_settings: {
+        Row: {
+          email_judging: boolean
+          email_reminders: boolean
+          email_results: boolean
+          email_teams: boolean
+          updated_at: string
+          user_id: string
+          whatsapp_number: string | null
+          whatsapp_opt_in: boolean
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          dedupe_key: string | null
+          id: string
+          kind: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: []
+      }
       organisation_join_codes: {
         Row: {
           code: string
@@ -1484,6 +1515,48 @@ export type Database = {
           track_slug: string
           updated_at: string | null
         }[]
+      }
+      claim_deliveries: {
+        Args: { p_limit?: number; p_secret: string }
+        Returns: {
+          attempts: number
+          body: string
+          channel: string
+          delivery_id: string
+          email: string
+          full_name: string | null
+          kind: string
+          link: string | null
+          title: string
+          whatsapp_number: string | null
+        }[]
+      }
+      complete_delivery: {
+        Args: { p_error?: string; p_id: string; p_secret: string; p_status: string }
+        Returns: undefined
+      }
+      delivery_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: { channel: string; last_error: string | null; n: number; status: string }[]
+      }
+      mark_notifications_read: {
+        Args: { p_id?: string }
+        Returns: number
+      }
+      open_notification: {
+        Args: { p_id: string }
+        Returns: string | null
+      }
+      update_notification_settings: {
+        Args: {
+          p_judging: boolean
+          p_reminders: boolean
+          p_results: boolean
+          p_teams: boolean
+          p_whatsapp: boolean
+          p_whatsapp_number: string | null
+        }
+        Returns: undefined
       }
       withdraw_from_challenge: {
         Args: { p_challenge: string }

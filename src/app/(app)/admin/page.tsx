@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
+import { emailConfigured, whatsappEnabled } from "@/lib/notify/channels";
+import { dispatchSecret } from "@/lib/notify/dispatch";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -11,7 +13,7 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
 
-  const [participants, staff, onboarded, orgs, members, recent, published, registrations, appealsRes, pendingRes] = await Promise.all([
+  const [participants, staff, onboarded, orgs, members, recent, published, registrations, appealsRes, pendingRes, deliveriesRes] = await Promise.all([
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "staff")),
     count(supabase.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "participant").not("onboarded_at", "is", null)),
@@ -29,9 +31,16 @@ export default async function AdminPage() {
       .not("advance_quota", "is", null)
       .is("advancement_published_at", null)
       .order("results_released_at"),
+    supabase.rpc("delivery_stats"),
   ]);
   const appeals = appealsRes.data ?? [];
   const pending = pendingRes.data ?? [];
+  const deliveries = deliveriesRes.data ?? [];
+  const channels = [
+    { key: "email", label: "Email", on: emailConfigured() && Boolean(dispatchSecret()) },
+    { key: "whatsapp", label: "WhatsApp", on: whatsappEnabled() && Boolean(dispatchSecret()) },
+  ];
+  const statusLabel: Record<string, string> = { pending: "waiting", sending: "sending", sent: "sent", failed: "failed", skipped: "not sent" };
 
   const stats = [
     { label: "Participants", value: participants },
@@ -103,6 +112,30 @@ export default async function AdminPage() {
           </ul>
         </Card>
       )}
+      <Card className="space-y-3">
+        <h2 className="font-display text-lg font-bold">Messages in the last 7 days</h2>
+        <ul className="space-y-3 text-sm">
+          {channels.map((c) => {
+            const rows = deliveries.filter((d) => d.channel === c.key);
+            const problem = rows.find((d) => d.status === "failed" || d.status === "skipped")?.last_error;
+            return (
+              <li key={c.key} className="space-y-1">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">{c.label}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.on ? "bg-brand-soft text-brand-strong" : "bg-line/60 text-muted"}`}>
+                    {c.on ? "On" : "Off"}
+                  </span>
+                  <span className="text-muted">
+                    {rows.length ? rows.map((d) => `${d.n} ${statusLabel[d.status] ?? d.status}`).join(" · ") : "None"}
+                  </span>
+                </p>
+                {problem && <p className="text-xs text-muted">Latest problem: {problem}</p>}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted">In-app notifications always work. Email and WhatsApp need their keys set in the hosting settings.</p>
+      </Card>
       <Card className="space-y-3">
         <h2 className="font-display text-lg font-bold">Recent activity</h2>
         {recent.data?.length ? (

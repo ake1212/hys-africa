@@ -19,6 +19,7 @@ export default function PrivacyPage() {
           <li>We only collect what we need to run challenges, judge fairly and connect you to opportunities.</li>
           <li>Your portfolio is private by default. You choose whether to share it.</li>
           <li>Employers and sponsors only see your profile if you agree.</li>
+          <li>We email you about your results, teams and deadlines. You choose which emails you get, and WhatsApp messages are only sent if you turn them on.</li>
           <li>You can download or delete your data at any time.</li>
           <li>Taking part is always free.</li>
         </ul>

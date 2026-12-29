@@ -5,9 +5,21 @@ import { PasswordForm } from "@/components/password-form";
 import { Card } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
 import { getCounties } from "@/lib/data";
+import { whatsappEnabled } from "@/lib/notify/channels";
+import { createClient } from "@/lib/supabase/server";
 import { JoinOrganisationForm, LeaveOrganisationButton, ProfileForm } from "./me-forms";
+import { NotificationSettingsForm, type NotificationPrefs } from "./notification-form";
 
 export const metadata: Metadata = { title: "Me" };
+
+const defaultPrefs: NotificationPrefs = {
+  email_results: true,
+  email_judging: true,
+  email_teams: true,
+  email_reminders: true,
+  whatsapp_opt_in: false,
+  whatsapp_number: null,
+};
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat("en-KE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
@@ -17,6 +29,12 @@ function formatDate(iso: string) {
 
 export default async function MePage() {
   const [viewer, counties] = await Promise.all([requireViewer(), getCounties()]);
+  const supabase = await createClient();
+  const { data: prefs } = await supabase
+    .from("notification_settings")
+    .select("email_results, email_judging, email_teams, email_reminders, whatsapp_opt_in, whatsapp_number")
+    .eq("user_id", viewer.id)
+    .maybeSingle();
   const p = viewer.profile;
   const roleNames = [
     viewer.isStaff ? "Staff" : "Participant",
@@ -81,6 +99,15 @@ export default async function MePage() {
           ) : null}
         </Card>
       )}
+
+      <Card className="space-y-4">
+        <h2 id="notifications" className="scroll-mt-24 font-display text-lg font-bold">Notifications</h2>
+        <NotificationSettingsForm
+          prefs={prefs ?? defaultPrefs}
+          isJudgeOrAdmin={viewer.isJudge || viewer.isAdmin}
+          whatsapp={whatsappEnabled()}
+        />
+      </Card>
 
       <Card className="space-y-4">
         <h2 className="font-display text-lg font-bold">Change password</h2>
