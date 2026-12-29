@@ -68,6 +68,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
             <p className="font-semibold text-ink">Your data</p>
             <p>Free for young people, always. Your portfolio stays private unless you choose to share it.</p>
             <Link href="/privacy" className="block hover:text-brand">Privacy notice</Link>
+            <Link href="/verify" className="block hover:text-brand">Check a certificate</Link>
           </div>
         </Container>
       </footer>

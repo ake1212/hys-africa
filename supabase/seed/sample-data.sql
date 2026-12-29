@@ -145,16 +145,16 @@ begin
     occupation = v.occupation::public.occupation, interests = v.interests, skills = v.skills,
     onboarded_at = n - interval '70 days'
   from (values
-    ('amina', 'Amina', 47, 'female', 'student', array['digital','agriculture'], array['Python','Design','Research']),
-    ('brian', 'Brian', 42, 'male', 'seeking_work', array['energy','digital'], array['Electronics','Soldering']),
-    ('faith', 'Faith', 32, 'female', 'student', array['agriculture'], array['Agronomy','Data collection']),
-    ('kevin', 'Kev', 22, 'male', 'self_employed', array['digital'], array['JavaScript','Mobile apps']),
-    ('grace', 'Grace', 42, 'female', 'employed', array['agriculture','energy'], array['Farming','Bookkeeping']),
-    ('daniel', 'Dan', 32, 'male', 'student', array['energy','agriculture'], array['Welding','CAD']),
-    ('mercy', 'Mercy', 47, 'female', 'student', array['digital','agriculture'], array['UX research','Writing']),
-    ('hassan', null, 1, 'male', 'employed', array['energy'], array['Solar installation']),
-    ('esther', 'Esther', 32, 'female', 'employed', array['agriculture','digital'], array['Mentoring']),
-    ('joseph', 'Joseph', 42, 'male', 'employed', array['energy','digital'], array['Engineering'])
+    ('amina', 'Amina', 47, 'female', 'student', array['digital','agriculture'], array['coding','design','research']),
+    ('brian', 'Brian', 42, 'male', 'seeking_work', array['energy','digital'], array['energy','repair']),
+    ('faith', 'Faith', 32, 'female', 'student', array['agriculture'], array['farming','data']),
+    ('kevin', 'Kev', 22, 'male', 'self_employed', array['digital'], array['coding','business']),
+    ('grace', 'Grace', 42, 'female', 'employed', array['agriculture','energy'], array['farming','business']),
+    ('daniel', 'Dan', 32, 'male', 'student', array['energy','agriculture'], array['building','energy']),
+    ('mercy', 'Mercy', 47, 'female', 'student', array['digital','agriculture'], array['research','writing']),
+    ('hassan', null, 1, 'male', 'employed', array['energy'], array['energy','building']),
+    ('esther', 'Esther', 32, 'female', 'employed', array['agriculture','digital'], array['leading']),
+    ('joseph', 'Joseph', 42, 'male', 'employed', array['energy','digital'], array['energy','presenting'])
   ) as v(xkey, preferred, county, gender, occupation, interests, skills)
   where p.id = pg_temp.uid(v.xkey);
 

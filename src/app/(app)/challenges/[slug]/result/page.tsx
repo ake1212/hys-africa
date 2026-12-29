@@ -5,6 +5,7 @@ import { ChallengeCard } from "@/components/challenge-card";
 import { ButtonLink, Card } from "@/components/ui";
 import { requireViewer } from "@/lib/auth";
 import { appealReasonLabels, fmtLong, ordinal } from "@/lib/challenges";
+import { certificateLabels, formatCode } from "@/lib/portfolio";
 import { recommendedChallenges } from "@/lib/recommend";
 import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -65,7 +66,10 @@ export default async function ResultPage({ params }: PageProps<"/challenges/[slu
       </>
     );
 
-  const now = await requestTime();
+  const [now, { data: cert }] = await Promise.all([
+    requestTime(),
+    supabase.from("certificates").select("code, kind, revoked_at").eq("challenge_id", c.id).eq("user_id", viewer.id).maybeSingle(),
+  ]);
   const criteria = parseCriteria(r.criteria);
   const feedback = parseFeedback(r.feedback);
   const appeal = appealRows?.[0];
@@ -96,6 +100,30 @@ export default async function ResultPage({ params }: PageProps<"/challenges/[slu
           </p>
         )}
       </Card>
+
+      {cert && !cert.revoked_at && (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold">
+              {certificateLabels[cert.kind].icon} {certificateLabels[cert.kind].title}
+            </p>
+            <p className="text-sm text-muted">
+              Code {formatCode(cert.code)} · anyone can check it with the QR code
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`/certificates/${cert.code}/pdf`}
+              className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-strong"
+            >
+              Download PDF
+            </a>
+            <ButtonLink href={`/verify/${cert.code}`} variant="secondary">
+              Verify page
+            </ButtonLink>
+          </div>
+        </Card>
+      )}
 
       {published && !advanced && c.advance_quota != null && (
         <Card className="space-y-3">

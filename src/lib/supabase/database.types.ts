@@ -140,6 +140,42 @@ export type Database = {
           },
         ]
       }
+      certificates: {
+        Row: {
+          challenge_id: string
+          challenge_title: string
+          code: string
+          entries: number | null
+          id: string
+          issued_at: string
+          kind: Database["public"]["Enums"]["certificate_kind"]
+          organisation_name: string | null
+          place: number | null
+          recipient_name: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          season_name: string | null
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          submission_id: string | null
+          team_name: string | null
+          total: number | null
+          track_slug: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_challenge_id_fkey"
+            columns: ["challenge_id"]
+            isOneToOne: false
+            referencedRelation: "challenges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenge_judges: {
         Row: {
           added_at: string
@@ -641,6 +677,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      portfolios: {
+        Row: {
+          bio: string
+          hidden_challenges: string[]
+          is_public: boolean
+          share_token: string
+          show_feedback: boolean
+          show_scores: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: { [_ in never]: never }
+        Update: { [_ in never]: never }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -1329,6 +1380,111 @@ export type Database = {
         }[]
       }
       unpublish_challenge: { Args: { p_challenge: string }; Returns: undefined }
+      my_portfolio_items: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          challenge_id: string
+          slug: string
+          title: string
+          track_slug: string
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          season_name: string | null
+          released_at: string
+          place: number
+          entries: number
+          total: number
+          is_team: boolean
+          team_name: string | null
+          advanced: boolean
+          peoples_choice: boolean
+          feedback: string[]
+          certificate_code: string | null
+          certificate_kind: Database["public"]["Enums"]["certificate_kind"] | null
+          certificate_revoked: boolean
+        }[]
+      }
+      my_portfolio_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bio: string
+          hidden_challenges: string[]
+          is_public: boolean
+          share_token: string
+          show_feedback: boolean
+          show_scores: boolean
+        }[]
+      }
+      public_portfolio: {
+        Args: { p_token: string }
+        Returns: {
+          bio: string
+          county: string | null
+          full_name: string
+          interests: string[]
+          member_since: string
+          organisation_name: string | null
+          show_scores: boolean
+          skills: string[]
+        }[]
+      }
+      public_portfolio_items: {
+        Args: { p_token: string }
+        Returns: {
+          slug: string
+          title: string
+          track_slug: string
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          season_name: string | null
+          released_at: string
+          place: number | null
+          entries: number | null
+          total: number | null
+          team_name: string | null
+          advanced: boolean
+          peoples_choice: boolean
+          feedback: string[]
+          certificate_code: string | null
+          certificate_kind: Database["public"]["Enums"]["certificate_kind"] | null
+        }[]
+      }
+      reset_portfolio_link: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      revoke_certificate: {
+        Args: { p_code: string; p_reason: string }
+        Returns: undefined
+      }
+      set_portfolio_hidden: {
+        Args: { p_challenge: string; p_hidden: boolean }
+        Returns: undefined
+      }
+      update_portfolio: {
+        Args: { p_bio: string; p_public: boolean; p_show_feedback: boolean; p_show_scores: boolean }
+        Returns: undefined
+      }
+      verify_certificate: {
+        Args: { p_code: string }
+        Returns: {
+          challenge_slug: string | null
+          challenge_title: string
+          code: string
+          entries: number | null
+          is_mine: boolean
+          issued_at: string
+          kind: Database["public"]["Enums"]["certificate_kind"]
+          organisation_name: string | null
+          place: number | null
+          recipient_name: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          season_name: string | null
+          stage: Database["public"]["Enums"]["challenge_stage"]
+          team_name: string | null
+          track_slug: string
+          updated_at: string | null
+        }[]
+      }
       withdraw_from_challenge: {
         Args: { p_challenge: string }
         Returns: undefined
@@ -1340,6 +1496,7 @@ export type Database = {
       appeal_reason: "scoring" | "conflict" | "process" | "other"
       appeal_status: "open" | "upheld" | "dismissed"
       assignment_status: "assigned" | "conflict" | "scored"
+      certificate_kind: "participation" | "qualifier" | "winner"
       challenge_stage:
         | "discovery"
         | "qualifier"
@@ -1492,6 +1649,7 @@ export const Constants = {
       advancement_source: ["quota", "tie", "added"],
       account_type: ["participant", "staff"],
       assignment_status: ["assigned", "conflict", "scored"],
+      certificate_kind: ["participation", "qualifier", "winner"],
       challenge_stage: [
         "discovery",
         "qualifier",
